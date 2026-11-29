@@ -12,12 +12,9 @@ final class CalendarReader {
     }
 
     /// A calendar the user can choose from.
-    struct CalendarInfo: Identifiable, Equatable {
+    struct CalendarInfo: Identifiable, Hashable {
         let id: String
         let title: String
-        let color: CGColor?
-
-        static func == (lhs: CalendarInfo, rhs: CalendarInfo) -> Bool { lhs.id == rhs.id }
     }
 
     private let store = EKEventStore()
@@ -43,7 +40,7 @@ final class CalendarReader {
     var calendars: [CalendarInfo] {
         guard access == .granted else { return [] }
         return store.calendars(for: .event)
-            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title, color: $0.cgColor) }
+            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title) }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
@@ -72,8 +69,11 @@ final class CalendarReader {
             let c = calendar.dateComponents([.hour, .minute], from: startDate)
             return TimeOfDay(c.hour ?? 0, c.minute ?? 0)
         }()
+        // A recurring event shares one identifier across occurrences: add the occurrence start
+        // so each occurrence keeps its own tasks and "done" state, stable across refreshes.
+        let occurrence = Int(startDate.timeIntervalSince1970)
         return CalendarEvent(
-            id: event.eventIdentifier ?? UUID().uuidString,
+            id: "\(event.eventIdentifier ?? event.calendarItemIdentifier)@\(occurrence)",
             title: event.title ?? "",
             start: LocalDate(startDate, calendar: calendar),
             end: LocalDate(endDate, calendar: calendar),

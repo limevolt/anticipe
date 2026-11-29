@@ -11,6 +11,8 @@ struct OnboardingView: View {
     private enum Step { case calendar, partnerCalendar, reminders }
 
     @State private var step: Step = .calendar
+    @State private var calendars: [CalendarReader.CalendarInfo] = []
+    @State private var shiftCounts: [String: Int] = [:]
     @AppStorage(PreferenceKey.partnerCalendarID) private var partnerCalendarID = ""
     @Environment(\.openURL) private var openURL
 
@@ -50,32 +52,44 @@ struct OnboardingView: View {
     }
 
     private var partnerCalendarStep: some View {
-        let calendars = model.reader.calendars
-        return StepScreen(
+        StepScreen(
             step: (1, 3),
             systemImage: "person",
             title: String(localized: "Her calendar"),
             message: String(localized: "Where does she write down her shifts?")
         ) {
-            VStack(spacing: 0) {
-                ForEach(calendars) { calendar in
-                    let count = model.shiftCount(in: calendar.id)
-                    SelectionRow(
-                        title: calendar.title,
-                        detail: count > 0 ? String(localized: "\(count) shifts found") : nil,
-                        dotColor: calendar.color.map { Color(cgColor: $0) },
-                        isSelected: partnerCalendarID == calendar.id
-                    ) {
-                        partnerCalendarID = calendar.id
+            Group {
+                if calendars.isEmpty {
+                    VStack(spacing: Spacing.m) {
+                        Text(String(localized: "No calendar found on this iPhone. Add the shared calendar in the Calendar app, then try again."))
+                            .font(.detail)
+                            .foregroundStyle(Palette.textSecondary)
+                            .multilineTextAlignment(.center)
+                        SecondaryButton(title: String(localized: "Try again"), expands: true, height: Metrics.compactButtonHeight) {
+                            loadCalendars()
+                        }
                     }
-                    if calendar != calendars.last {
-                        Divider().overlay(Palette.separator)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(calendars) { calendar in
+                            let count = shiftCounts[calendar.id, default: 0]
+                            SelectionRow(
+                                title: calendar.title,
+                                detail: count > 0 ? String(localized: "\(count) shifts found") : nil,
+                                isSelected: partnerCalendarID == calendar.id
+                            ) {
+                                partnerCalendarID = calendar.id
+                            }
+                            if calendar != calendars.last {
+                                Divider().overlay(Palette.separator)
+                            }
+                        }
                     }
+                    .padding(.horizontal, Spacing.l)
+                    .background(RoundedRectangle(cornerRadius: Radius.card).fill(Palette.surface))
                 }
             }
-            .padding(.horizontal, Spacing.l)
-            .background(RoundedRectangle(cornerRadius: Radius.card).fill(Palette.surface))
-            .onAppear(perform: preselectBusiestCalendar)
+            .onAppear(perform: loadCalendars)
         } actions: {
             PrimaryButton(title: String(localized: "Continue")) {
                 step = .reminders
@@ -125,14 +139,15 @@ struct OnboardingView: View {
 
     // MARK: - Helpers
 
-    /// Pre-selects the calendar holding the most shifts, so one tap is usually enough.
-    private func preselectBusiestCalendar() {
-        guard partnerCalendarID.isEmpty else { return }
-        let best = model.reader.calendars
-            .map { ($0.id, model.shiftCount(in: $0.id)) }
-            .filter { $0.1 > 0 }
-            .max { $0.1 < $1.1 }
-        if let best { partnerCalendarID = best.0 }
+    /// Reads the calendars and their shift counts once, and pre-selects the calendar holding
+    /// the most shifts, so one tap is usually enough.
+    private func loadCalendars() {
+        calendars = model.reader.calendars
+        shiftCounts = model.shiftCounts()
+        guard partnerCalendarID.isEmpty || !calendars.contains(where: { $0.id == partnerCalendarID }) else { return }
+        if let best = shiftCounts.filter({ $0.value > 0 }).max(by: { $0.value < $1.value }) {
+            partnerCalendarID = best.key
+        }
     }
 }
 

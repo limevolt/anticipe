@@ -287,7 +287,6 @@ struct AssuranceLine: View {
 struct SelectionRow: View {
     let title: String
     var detail: String?
-    var dotColor: Color?
     let isSelected: Bool
     let action: () -> Void
 
@@ -307,9 +306,6 @@ struct SelectionRow: View {
                     }
                 }
                 Spacer(minLength: Spacing.s)
-                if let dotColor {
-                    Circle().fill(dotColor).frame(width: Metrics.calendarDot, height: Metrics.calendarDot)
-                }
             }
             .padding(.vertical, Spacing.s)
             .frame(minHeight: Metrics.buttonHeight)

@@ -59,7 +59,6 @@ enum Metrics {
     static let selectionMark: CGFloat = 26
     static let pageDot: CGFloat = 8
     static let pageDotActive: CGFloat = 20
-    static let calendarDot: CGFloat = 12
     static let iconSmall: CGFloat = 14
     static let iconMedium: CGFloat = 16
     static let iconLarge: CGFloat = 20

@@ -48,11 +48,14 @@ final class AppModel {
         forecast = Planner(schedule: schedule, rules: rules).forecast(today: today, days: days, events: events)
     }
 
-    /// Number of shifts found in a calendar over the coming month, to help pick the right one.
-    func shiftCount(in calendarID: String) -> Int {
+    /// Number of shifts found per calendar over the coming month, to help pick the right one.
+    /// One read of the Calendar for all calendars.
+    func shiftCounts() -> [String: Int] {
         let parser = ShiftParser(remotePrefixes: Preferences.scheduleSettings().remotePrefixes)
-        return reader.events(from: today, through: today.adding(days: 30))
-            .filter { $0.calendar == calendarID && parser.parse($0.title) != nil }
-            .count
+        var counts: [String: Int] = [:]
+        for event in reader.events(from: today, through: today.adding(days: 30)) where parser.parse(event.title) != nil {
+            if let calendar = event.calendar { counts[calendar, default: 0] += 1 }
+        }
+        return counts
     }
 }

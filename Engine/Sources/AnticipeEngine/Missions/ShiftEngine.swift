@@ -138,14 +138,16 @@ public struct ShiftEngine: Sendable {
         let leaveTimes = assignments
             .filter { $0.person == .me && $0.leg == .pickUp }
             .compactMap { a in active.first { $0.id == a.missionID }.map { a.by.adding(minutes: -$0.commuteMinutes) } }
+        // Usual departure: the earliest usual pick-up over all of your pick-ups (a pick-up with no
+        // habit counts at its deadline), so it is never later than the latest departure.
         let usualLeaveTimes = assignments
-            .filter { $0.person == .me && $0.leg == .pickUp && $0.usual != $0.by }
+            .filter { $0.person == .me && $0.leg == .pickUp }
             .compactMap { a in active.first { $0.id == a.missionID }.map { a.usual.adding(minutes: -$0.commuteMinutes) } }
-        if let earliest = usualLeaveTimes.min() {
-            notes.append(.leaveWorkUsually(at: earliest))
-        }
-        if let earliest = leaveTimes.min() {
-            notes.append(.leaveWork(at: earliest, reason: .pickUp))
+        if let latest = leaveTimes.min() {
+            if let usual = usualLeaveTimes.min(), usual < latest {
+                notes.append(.leaveWorkUsually(at: usual))
+            }
+            notes.append(.leaveWork(at: latest, reason: .pickUp))
         }
 
         var aloneFrom: [TimeOfDay?] = evenings

@@ -351,6 +351,16 @@
         }
       }
     },
+    "No calendar found on this iPhone. Add the shared calendar in the Calendar app, then try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun agenda sur cet iPhone. Ajoute l'agenda partagé dans l'app Calendrier, puis réessaie."
+          }
+        }
+      }
+    },
     "Normal": {
       "localizations": {
         "fr": {
@@ -537,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aujourd'hui"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
           }
         }
       }
