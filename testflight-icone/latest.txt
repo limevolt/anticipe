@@ -1,0 +1,11 @@
+commit: ed6fe6011ff18b37ca3297c95d8055279ab3ed1b
+branche: testflight-icone
+compilation: success
+
+===== ERREURS / AVERTISSEMENTS =====
+
+===== DESIGN SYSTÈME =====
+Design système : aucun écart.
+
+===== FIN DU JOURNAL =====
+** BUILD SUCCEEDED **
