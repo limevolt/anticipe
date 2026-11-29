@@ -1,0 +1,16 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCalendarsFullAccessUsageDescription": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anticipe lit ton agenda sur ce téléphone pour te prévenir de ce qu'il faut préparer. Rien ne quitte l'iPhone."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,181 @@
+import SwiftUI
+import AnticipeEngine
+
+/// "Today" screen (mockup: Main). First version, running on a fictional demo week
+/// until the app reads the Calendar.
+struct TodayView: View {
+    let forecast: Forecast
+    let today: LocalDate
+    @State private var done: Set<String> = []
+
+    private var agenda: DayAgenda? { forecast.days.first }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xxl) {
+                SectionLabel(text: DateText.long(today))
+                if let agenda {
+                    hero(agenda.plan)
+                    whoDoesWhat(agenda.plan)
+                    nowCard(agenda)
+                    upcoming(agenda)
+                }
+                if !forecast.unsorted.isEmpty {
+                    ListRow(
+                        title: String(localized: "\(forecast.unsorted.count) to sort"),
+                        detail: forecast.unsorted.prefix(2).map(\.title).joined(separator: ", "),
+                        systemImage: "questionmark.circle"
+                    )
+                }
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.xxl)
+        }
+        .background(Palette.background)
+    }
+
+    // MARK: - Sections
+
+    @ViewBuilder
+    private func hero(_ plan: DayPlan) -> some View {
+        if let leave = plan.notes.compactMap(\.leaveTime).min() {
+            HeroTime(
+                label: String(localized: "Leave work"),
+                systemImage: "rectangle.portrait.and.arrow.right",
+                time: leave.description,
+                detail: plan.heroDetail,
+                level: .alarm
+            )
+        } else if let first = plan.assignments.first {
+            HeroTime(
+                label: first.leg == .dropOff ? String(localized: "Drop-off") : String(localized: "Pick-up"),
+                time: first.by.description,
+                detail: "\(first.missionName) · \(first.person.label)"
+            )
+        } else {
+            HeroTime(
+                label: String(localized: "Today"),
+                time: String(localized: "Free"),
+                detail: String(localized: "Nothing set by the schedule")
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func whoDoesWhat(_ plan: DayPlan) -> some View {
+        if !plan.assignments.isEmpty || plan.isAloneEvening {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                ForEach(plan.assignments, id: \.self) { a in
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        SectionLabel(text: a.leg == .dropOff ? String(localized: "Drops off") : String(localized: "Picks up"))
+                        PersonChip(person: a.person)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if plan.isAloneEvening {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        SectionLabel(text: String(localized: "Evening"), systemImage: "moon")
+                        PersonChip(person: .me, emphasized: true, text: String(localized: "You alone"))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func nowCard(_ agenda: DayAgenda) -> some View {
+        let pending = (forecast.overdue + agenda.tasks).filter { !done.contains($0.id) }
+        if let task = pending.first {
+            Card {
+                HStack {
+                    SectionLabel(text: String(localized: "Now"))
+                    Spacer()
+                    LevelBadge(level: task.level)
+                }
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(task.action).font(.cardTitle).foregroundStyle(Palette.text)
+                    Text(verbatim: "\(task.eventTitle) · \(DateText.short(task.eventDate))")
+                        .font(.detail)
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                HStack(spacing: Spacing.s) {
+                    PrimaryButton(title: String(localized: "Done"), systemImage: "checkmark") { done.insert(task.id) }
+                    SecondaryButton(title: String(localized: "Later")) { done.insert(task.id) }
+                }
+                .padding(.top, Spacing.xs)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func upcoming(_ agenda: DayAgenda) -> some View {
+        let next = Array(forecast.days.dropFirst().prefix(3))
+        if !next.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                SectionLabel(text: String(localized: "Next"))
+                ForEach(next, id: \.plan.date) { day in
+                    ListRow(
+                        title: DateText.weekday(day.plan.date),
+                        detail: day.tasks.first?.action,
+                        trailing: day.plan.summary,
+                        systemImage: "calendar"
+                    )
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Texts
+
+private extension DayNote {
+    var leaveTime: TimeOfDay? {
+        if case let .leaveWork(at, _) = self { return at }
+        return nil
+    }
+}
+
+private extension DayPlan {
+    var heroDetail: String? {
+        if let shift, shift.isNight, let start = shift.startTime {
+            return String(localized: "\(Person.partner.label) leaves for a night shift at \(start.description)")
+        }
+        if let pick = assignments.first(where: { $0.leg == .pickUp && $0.person == .me }) {
+            return String(localized: "\(pick.missionName) by \(pick.by.description)")
+        }
+        return nil
+    }
+
+    var summary: String? {
+        if let mine = assignments.first(where: { $0.person == .me }) {
+            return mine.leg == .dropOff
+                ? String(localized: "You drop off at \(mine.by.description)")
+                : String(localized: "You pick up at \(mine.by.description)")
+        }
+        if notes.contains(.youHaveTheChild) { return String(localized: "You have the little one") }
+        if missingShift { return String(localized: "Unknown shift") }
+        return nil
+    }
+}
+
+enum DateText {
+    private static let weekdays: [Weekday: String] = [
+        .monday: String(localized: "Monday"), .tuesday: String(localized: "Tuesday"),
+        .wednesday: String(localized: "Wednesday"), .thursday: String(localized: "Thursday"),
+        .friday: String(localized: "Friday"), .saturday: String(localized: "Saturday"),
+        .sunday: String(localized: "Sunday"),
+    ]
+    private static let months = [
+        "", String(localized: "Jan."), String(localized: "Feb."), String(localized: "Mar."),
+        String(localized: "Apr."), String(localized: "May"), String(localized: "Jun."),
+        String(localized: "Jul."), String(localized: "Aug."), String(localized: "Sep."),
+        String(localized: "Oct."), String(localized: "Nov."), String(localized: "Dec."),
+    ]
+
+    static func weekday(_ date: LocalDate) -> String { weekdays[date.weekday] ?? "" }
+
+    static func long(_ date: LocalDate) -> String { "\(weekday(date)) \(date.day) \(months[date.month])" }
+
+    static func short(_ date: LocalDate) -> String { weekday(date).lowercased() }
+}
