@@ -1,0 +1,80 @@
+/// The words the engine reads in calendar titles and dictated sentences, for one language.
+///
+/// The engine itself is language-agnostic: everything language-specific lives in a `Vocabulary`.
+/// All entries are written in folded form (lowercase, no accents), see `TextNormalizer.fold`.
+public struct Vocabulary: Sendable {
+    // MARK: Shifts
+
+    /// Single-word titles for a recovery day.
+    public var recoveryWords: [String]
+    /// Single-word titles for a day off.
+    public var dayOffWords: [String]
+    /// Prefix that cancels a mission for the day: "<prefix> <mission name>".
+    public var cancelPrefix: String
+
+    // MARK: Dictated rules
+
+    /// Phrases that introduce the trigger keywords.
+    public var triggerMarkers: [String]
+    /// Phrases that introduce the action.
+    public var actionMarkers: [String]
+    /// Phrases at the end of the sentence that raise the alert level.
+    public var levelMarkers: [(phrase: String, level: AlertLevel)]
+    /// Fixed delay phrases ("the day before").
+    public var fixedDelays: [(phrase: String, offset: Offset)]
+    /// Counted delays: "<number> <unit> <before>", with the unit length in days.
+    public var delayUnits: [(word: String, days: Int)]
+    /// The word that follows a counted delay ("before").
+    public var beforeWord: String
+    /// Weekday delays: each template contains `{day}` ("on the {day} before").
+    public var weekdayDelayTemplates: [String]
+    public var weekdayNames: [String: Weekday]
+    public var numberWords: [String: Int]
+    /// Separators between several trigger keywords (" or ").
+    public var keywordSeparators: [String]
+    /// Link words dropped at the start of an action ("to ").
+    public var actionLinks: [String]
+
+    // MARK: Defaults
+
+    /// Name of the default daily mission.
+    public var defaultMissionName: String
+    /// Rules offered on first launch.
+    public var defaultRules: [Rule]
+
+    public init(
+        recoveryWords: [String],
+        dayOffWords: [String],
+        cancelPrefix: String,
+        triggerMarkers: [String],
+        actionMarkers: [String],
+        levelMarkers: [(phrase: String, level: AlertLevel)],
+        fixedDelays: [(phrase: String, offset: Offset)],
+        delayUnits: [(word: String, days: Int)],
+        beforeWord: String,
+        weekdayDelayTemplates: [String],
+        weekdayNames: [String: Weekday],
+        numberWords: [String: Int],
+        keywordSeparators: [String],
+        actionLinks: [String],
+        defaultMissionName: String,
+        defaultRules: [Rule]
+    ) {
+        self.recoveryWords = recoveryWords
+        self.dayOffWords = dayOffWords
+        self.cancelPrefix = cancelPrefix
+        self.triggerMarkers = triggerMarkers
+        self.actionMarkers = actionMarkers
+        self.levelMarkers = levelMarkers
+        self.fixedDelays = fixedDelays
+        self.delayUnits = delayUnits
+        self.beforeWord = beforeWord
+        self.weekdayDelayTemplates = weekdayDelayTemplates
+        self.weekdayNames = weekdayNames
+        self.numberWords = numberWords
+        self.keywordSeparators = keywordSeparators
+        self.actionLinks = actionLinks
+        self.defaultMissionName = defaultMissionName
+        self.defaultRules = defaultRules
+    }
+}
