@@ -2,7 +2,7 @@ name: Tableau GitHub
 
 # Range les cartes du tableau « Anticipe » à chaque changement d'issue ou de PR.
 # Lancement manuel (onglet Actions → Tableau GitHub → Run workflow) : range tout le tableau.
-# Besoin du secret PROJECT_TOKEN (jeton classique avec la case « project »).
+# Besoin du secret PROJECT_TOKEN : jeton à accès limité, droit « Projects : lecture et écriture » seulement.
 
 on:
   issues:
@@ -37,7 +37,10 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.jeton.outputs.ok == 'true'
         with:
+          # Toujours le script de main : une PR ne peut pas faire tourner son propre code avec le jeton.
+          ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
+          persist-credentials: false
       - uses: actions/github-script@v7
         if: steps.jeton.outputs.ok == 'true'
         with:

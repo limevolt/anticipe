@@ -37,6 +37,14 @@ extension Person {
         case .partner: Palette.partner
         }
     }
+
+    /// Fond d'une pastille mise en avant. La maquette n'en définit que pour « Toi ».
+    var fill: Color {
+        switch self {
+        case .me: Palette.meFill
+        case .partner: .clear
+        }
+    }
 }
 
 /// Pastille « Toi » ou « Elle ».
@@ -54,7 +62,7 @@ struct PersonChip: View {
             .padding(.horizontal, Spacing.m)
             .frame(minHeight: Metrics.badgeHeight)
             .background(
-                Capsule().fill(emphasized ? Palette.meFill : .clear)
+                Capsule().fill(emphasized ? person.fill : .clear)
             )
             .overlay(Capsule().strokeBorder(person.color, lineWidth: 1))
             .accessibilityLabel(text ?? person.label)

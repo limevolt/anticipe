@@ -41,7 +41,9 @@ public struct Planner: Sendable {
         let consumed = plans.reduce(into: Set<String>()) { $0.formUnion($1.consumedEventIDs) }
 
         // Postes et soirées de l'autre parent ne déclenchent pas de règles.
-        let ruleEvents = events.filter { !consumed.contains($0.id) && $0.start >= today && $0.start <= last.adding(days: 7) }
+        // Assez loin pour qu'une étape « deux semaines avant » tombe dans la période.
+        let lookAhead = rules.flatMap(\.steps).map(\.offset.maxDays).max() ?? 0
+        let ruleEvents = events.filter { !consumed.contains($0.id) && $0.start >= today && $0.start <= last.adding(days: lookAhead) }
         let tasks = ruleEngine.tasks(for: ruleEvents)
 
         let agenda = plans.map { plan in
@@ -49,11 +51,10 @@ public struct Planner: Sendable {
         }
         let overdue = tasks.filter { $0.due < today }
         let upcoming = events.filter { $0.start >= today && $0.start <= last }
-        let partnerShifts = Set(events.filter { ShiftParser(remotePrefixes: schedule.remotePrefixes).parse($0.title) != nil }.map(\.id))
         return Forecast(
             days: agenda,
             overdue: overdue,
-            unsorted: ruleEngine.unsorted(upcoming, ignoring: consumed.union(partnerShifts))
+            unsorted: ruleEngine.unsorted(upcoming, ignoring: consumed)
         )
     }
 }

@@ -97,7 +97,8 @@ public struct ShiftEngine: Sendable {
             case .recovery, .dayOff:
                 return settings.defaultDropOff
             case let .work(start, _):
-                return start < mission.dropOffBy ? .me : .partner
+                // Elle dépose seulement si elle a le temps d'arriver ensuite au travail.
+                return start < mission.dropOffBy.adding(minutes: mission.commuteMinutes) ? .me : .partner
             }
         case .pickUp:
             guard let shift else { return backFromNight ? .partner : nil }
@@ -137,11 +138,14 @@ public struct ShiftEngine: Sendable {
         }
 
         var aloneFrom: [TimeOfDay?] = evenings
+        let iPickUp = !leaveTimes.isEmpty
         if let shift, shift.isNight, let start = shift.startTime {
-            if shift.isRemote {
-                notes.append(.leaveWork(at: settings.remoteDeparture, reason: .partnerLeavesRemote))
-            } else {
-                notes.append(.beHome(by: start))
+            // Si tu récupères toi-même, l'heure de récupération suffit ; sinon l'enfant est avec elle
+            // et il faut être rentré avant son départ.
+            if !iPickUp {
+                notes.append(shift.isRemote
+                    ? .leaveWork(at: settings.remoteDeparture, reason: .partnerLeavesRemote)
+                    : .beHome(by: start))
             }
             aloneFrom.append(start)
         }
@@ -169,8 +173,10 @@ public struct ShiftEngine: Sendable {
         in events: [CalendarEvent],
         parser: ShiftParser
     ) -> (shift: Shift, eventID: String)? {
-        for event in events where event.start == date {
-            if let shift = parser.parse(event.title) { return (shift, event.id) }
+        for event in events where event.covers(date) {
+            guard let shift = parser.parse(event.title) else { continue }
+            // Un congé ou une récup peut couvrir plusieurs jours ; un poste se lit le jour où il commence.
+            if event.start == date || !shift.isWork { return (shift, event.id) }
         }
         return nil
     }
