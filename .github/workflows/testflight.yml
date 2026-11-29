@@ -1,0 +1,197 @@
+# Uploads the app to TestFlight (internal testing) on every update of main (after a merge).
+# Repository secrets: App Store Connect key (ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8) and
+# "Apple Distribution" certificate (BUILD_CERT_P12 in base64, BUILD_CERT_PASSWORD).
+# The public log (ci-logs branch) only holds errors: key identifiers and the certificate
+# holder's name are masked.
+
+name: TestFlight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      # Unique, increasing build number for TestFlight.
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The token is not left in .git/config during the build.
+          persist-credentials: false
+
+      - name: Tools
+        run: |
+          brew install xcodegen xcbeautify
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: App Store Connect key and certificate
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_CERT_P12: ${{ secrets.BUILD_CERT_P12 }}
+          BUILD_CERT_PASSWORD: ${{ secrets.BUILD_CERT_PASSWORD }}
+        run: |
+          for v in ASC_KEY_P8 BUILD_CERT_P12 BUILD_CERT_PASSWORD; do
+            [ -n "${!v}" ] || { echo "error: missing secret $v."; exit 1; }
+          done
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"; chmod 600 "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          # Temporary keychain, deleted at the end.
+          KC="$RUNNER_TEMP/signature.keychain-db"
+          KCPW=$(uuidgen)
+          echo "$BUILD_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -P "$BUILD_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC" \
+            || { echo "error: cannot import the certificate (password?)."; exit 1; }
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          SERIAL=$(security find-certificate -c "Apple Distribution" -p "$KC" | openssl x509 -noout -serial | cut -d= -f2)
+          [ -n "$SERIAL" ] || { echo "error: the certificate is not an Apple Distribution one."; exit 1; }
+          # The certificate carries the holder's name: masked in every log (public repository).
+          CN=$(security find-certificate -c "Apple Distribution" "$KC" | awk -F'"' '/"labl"/{print $4; exit}')
+          OWNER=$(echo "$CN" | sed -E 's/^Apple Distribution: (.*) \([A-Z0-9]{10}\)$/\1/')
+          [ -n "$OWNER" ] && echo "::add-mask::$OWNER"
+          echo "OWNER_NAME=$OWNER" >> "$GITHUB_ENV"
+          echo "KEYCHAIN=$KC" >> "$GITHUB_ENV"
+          echo "CERT_SERIAL=$SERIAL" >> "$GITHUB_ENV"
+
+      - name: App ID and profile
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography
+          APP_ID=$(awk '/^  Anticipe:/{t=1} t&&/PRODUCT_BUNDLE_IDENTIFIER/{print $2; exit}' project.yml)
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/venv/bin/python" .github/scripts/asc_profiles.py "$CERT_SERIAL" "$APP_ID" 2>&1 | tee profiles.log
+
+      - name: Archive
+        id: archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project Anticipe.xcodeproj -scheme Anticipe -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Anticipe.xcarchive" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
+            2>&1 | tee archive.log | xcbeautify --renderer github-actions
+
+      - name: Upload to TestFlight
+        id: upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          TEAM=$(grep -m1 'DEVELOPMENT_TEAM:' project.yml | awk '{print $2}')
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${APP_ID}</key><string>${APP_PROFILE}</string>
+            </dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>testFlightInternalTestingOnly</key><true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Anticipe.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee upload.log | xcbeautify --renderer github-actions
+
+      - name: Delete the key and certificate
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/cert.p12"
+          [ -n "$KEYCHAIN" ] && security delete-keychain "$KEYCHAIN" || true
+
+      - name: Publish the log (ci-logs branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          {
+            echo "commit: ${GITHUB_SHA}"
+            echo "TestFlight build: ${BUILD_NUMBER}"
+            echo "archive: ${{ steps.archive.outcome }}"
+            echo "upload: ${{ steps.upload.outcome }}"
+            echo
+            echo "===== PROFILE ====="
+            grep -E "error|Certificate|Profile|Creating" profiles.log 2>/dev/null | head -20 || true
+            echo
+            echo "===== ARCHIVE ====="
+            grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|requires a provisioning profile|No profiles|No signing certificate" archive.log 2>/dev/null | sed -E 's#^.*/(Anticipe|Engine)/#\1/#' | sort -u | head -60 || true
+            echo
+            echo "===== UPLOAD ====="
+            grep -E "error|Error|EXPORT (SUCCEEDED|FAILED)|Upload succeeded|Uploaded|exportArchive" upload.log 2>/dev/null | sort -u | head -60 || true
+          } > summary.txt
+          # Never a key identifier or the holder's name in a public log.
+          python3 - "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$OWNER_NAME" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path("summary.txt")
+          text = p.read_text()
+          for secret in sys.argv[1:]:
+              if secret:
+                  text = text.replace(secret, "[masked]")
+          p.write_text(text)
+          PY
+          git config user.name "anticipe-ci"
+          git config user.email "anticipe-ci@users.noreply.github.com"
+          # The token is only used here, to publish the log.
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch origin ci-logs:ci-logs 2>/dev/null || true
+          if git show-ref --quiet refs/heads/ci-logs; then
+            git worktree add /tmp/ci-logs ci-logs
+          else
+            git worktree add --detach /tmp/ci-logs
+            git -C /tmp/ci-logs checkout --orphan ci-logs
+            git -C /tmp/ci-logs rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p /tmp/ci-logs/testflight
+          cp summary.txt /tmp/ci-logs/testflight/latest.txt
+          git -C /tmp/ci-logs add -A
+          git -C /tmp/ci-logs commit -m "TestFlight log ${GITHUB_SHA::7}" || true
+          git -C /tmp/ci-logs push origin ci-logs || true

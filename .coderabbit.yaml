@@ -1,0 +1,37 @@
+# Automatic pull request review.
+language: en-US
+tone_instructions: "Be concise and concrete. Explain each comment in one simple sentence."
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Project rules, by priority:
+        1. Privacy: no real personal data (name, address, real schedule, email, identifier,
+           screenshot of a real device) in code, tests, docs or messages. Examples must be fictional.
+        2. Everything stays on the phone: flag any network connection, third-party SDK, analytics,
+           or data leaving the device.
+        3. Security first.
+        4. DRY: flag any duplicated component, style or logic that should be shared.
+        5. Code, comments and docs are in English. Interface strings go through String(localized:)
+           and the .xcstrings catalogs; calendar words go in a Vocabulary file.
+    - path: "Anticipe/**/*.swift"
+      instructions: |
+        SwiftUI interface. Colors, text sizes and radii come only from the tokens
+        (Anticipe/Design/Tokens.swift, Typography.swift) and the components in
+        Anticipe/Design/Components.swift. Touch targets of at least 44 pt, 4.5:1 contrast,
+        color never the only carrier of meaning.
+    - path: "Engine/**/*.swift"
+      instructions: |
+        Pure Swift engine, no Apple framework and no Foundation: it must build on Linux.
+        Every business rule needs a test with fictional data.
+chat:
+  auto_reply: true

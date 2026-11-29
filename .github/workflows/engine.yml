@@ -1,0 +1,39 @@
+# Tests the engine (shifts, missions, rules) on Linux: fast, no Mac needed.
+# Runs on every push and pull request touching Engine/.
+
+name: Engine
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["Engine/**", ".github/workflows/engine.yml"]
+  pull_request:
+    paths: ["Engine/**", ".github/workflows/engine.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: engine-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        working-directory: Engine
+        run: swift test 2>&1 | tee ../engine.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Engine"
+            echo '```'
+            grep -E "error:|failed|Executed [0-9]+ test" engine.log | tail -40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

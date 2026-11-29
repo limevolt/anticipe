@@ -1,0 +1,92 @@
+# Builds the iPhone app on a GitHub Mac (unsigned) and checks the design system.
+# Errors show up as annotations on the commit; a summary is published on the "ci-logs"
+# branch (readable without opening the Actions tab).
+
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.ref_name != 'ci-logs' && github.ref_name != 'ci-captures'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The token is not left in .git/config during the build.
+          persist-credentials: false
+
+      - name: Tools
+        run: |
+          brew install xcodegen xcbeautify
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Design system (hard-coded values)
+        run: python3 scripts/check-design.py > design.log 2>&1; status=$?; cat design.log; exit $status
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        id: ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Anticipe.xcodeproj -scheme Anticipe \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-ios.log | xcbeautify --renderer github-actions
+
+      - name: Publish the log (ci-logs branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "commit: ${GITHUB_SHA}"
+            echo "branch: ${GITHUB_REF_NAME}"
+            echo "build: ${{ steps.ios.outcome }}"
+            echo
+            echo "===== ERRORS / WARNINGS ====="
+            grep -E "\.swift:[0-9]+:[0-9]+: (error|warning):" build-ios.log 2>/dev/null | sed -E 's#^.*/(Anticipe|Engine)/#\1/#' | sort -u | head -200 || true
+            echo
+            echo "===== DESIGN SYSTEM ====="
+            head -30 design.log 2>/dev/null || true
+            echo
+            echo "===== END OF LOG ====="
+            grep -E "BUILD (SUCCEEDED|FAILED)|error:" build-ios.log 2>/dev/null | sed -E 's#^.*/(Anticipe|Engine)/#\1/#' | tail -20 || true
+          } > summary.txt
+          git config user.name "anticipe-ci"
+          git config user.email "anticipe-ci@users.noreply.github.com"
+          mkdir -p /tmp/logs && cp summary.txt /tmp/logs/
+          # The token is only used here, to publish the log.
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch origin ci-logs:ci-logs 2>/dev/null || true
+          if git show-ref --quiet refs/heads/ci-logs; then
+            git worktree add /tmp/ci-logs ci-logs
+          else
+            git worktree add --detach /tmp/ci-logs
+            git -C /tmp/ci-logs checkout --orphan ci-logs
+            git -C /tmp/ci-logs rm -rf . >/dev/null 2>&1 || true
+          fi
+          slug="$(echo "${GITHUB_REF_NAME}" | tr '/' '-')"
+          mkdir -p "/tmp/ci-logs/${slug}"
+          cp /tmp/logs/summary.txt "/tmp/ci-logs/${slug}/latest.txt"
+          git -C /tmp/ci-logs add -A
+          git -C /tmp/ci-logs commit -m "Log ${GITHUB_REF_NAME} ${GITHUB_SHA::7}" || true
+          git -C /tmp/ci-logs push origin ci-logs || true
