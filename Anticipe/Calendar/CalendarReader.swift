@@ -1,0 +1,100 @@
+@preconcurrency import EventKit
+import AnticipeEngine
+import Foundation
+
+/// Reads the iOS Calendar, read-only. Nothing is written and nothing leaves the phone.
+@MainActor
+final class CalendarReader {
+    enum Access {
+        case notDetermined
+        case granted
+        case denied
+    }
+
+    /// A calendar the user can choose from.
+    struct CalendarInfo: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let color: CGColor?
+
+        static func == (lhs: CalendarInfo, rhs: CalendarInfo) -> Bool { lhs.id == rhs.id }
+    }
+
+    private let store = EKEventStore()
+
+    var access: Access {
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .fullAccess: .granted
+        case .notDetermined: .notDetermined
+        default: .denied
+        }
+    }
+
+    /// Asks for full read access (the system prompt only shows once).
+    func requestAccess() async -> Access {
+        let granted: Bool = await withCheckedContinuation { continuation in
+            store.requestFullAccessToEvents { granted, _ in
+                continuation.resume(returning: granted)
+            }
+        }
+        return granted ? .granted : .denied
+    }
+
+    var calendars: [CalendarInfo] {
+        guard access == .granted else { return [] }
+        return store.calendars(for: .event)
+            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title, color: $0.cgColor) }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    /// Events of all calendars between two days (inclusive), converted to the engine's local days.
+    func events(from first: LocalDate, through last: LocalDate, calendar: Calendar = .current) -> [CalendarEvent] {
+        guard access == .granted,
+              let start = calendar.date(from: first.components),
+              let end = calendar.date(from: last.adding(days: 1).components)
+        else { return [] }
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        return store.events(matching: predicate).map { Self.convert($0, calendar: calendar) }
+    }
+
+    /// Calls `onChange` whenever the Calendar database changes (a new shift, a moved event…).
+    func observeChanges(_ onChange: @escaping @MainActor () -> Void) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { _ in
+            MainActor.assumeIsolated { onChange() }
+        }
+    }
+
+    private static func convert(_ event: EKEvent, calendar: Calendar) -> CalendarEvent {
+        let startDate: Date = event.startDate
+        // An event ending exactly at midnight belongs to the previous day.
+        let endDate: Date = max(startDate, event.endDate.addingTimeInterval(-1))
+        let startTime: TimeOfDay? = event.isAllDay ? nil : {
+            let c = calendar.dateComponents([.hour, .minute], from: startDate)
+            return TimeOfDay(c.hour ?? 0, c.minute ?? 0)
+        }()
+        return CalendarEvent(
+            id: event.eventIdentifier ?? UUID().uuidString,
+            title: event.title ?? "",
+            start: LocalDate(startDate, calendar: calendar),
+            end: LocalDate(endDate, calendar: calendar),
+            startTime: startTime,
+            calendar: event.calendar?.calendarIdentifier
+        )
+    }
+}
+
+extension LocalDate {
+    /// The local day of a date, in the given calendar (the iPhone's time zone by default).
+    init(_ date: Date, calendar: Calendar = .current) {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        self.init(c.year ?? 2000, c.month ?? 1, c.day ?? 1)
+    }
+
+    static func today(calendar: Calendar = .current) -> LocalDate {
+        LocalDate(Date(), calendar: calendar)
+    }
+
+    var components: DateComponents {
+        DateComponents(year: year, month: month, day: day)
+    }
+}

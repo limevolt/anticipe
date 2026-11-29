@@ -6,6 +6,8 @@ public struct Assignment: Hashable, Sendable, Codable {
     public let person: Person
     /// Deadline (drop off before, or pick up before).
     public let by: TimeOfDay
+    /// Usual time of this leg (equal to `by` when no habit is set).
+    public let usual: TimeOfDay
     /// True if the user forced this choice by hand for this day.
     public let isOverride: Bool
 }
@@ -14,7 +16,9 @@ public struct Assignment: Hashable, Sendable, Codable {
 public enum DayNote: Hashable, Sendable, Codable {
     /// Arrive later at work (after the morning leg).
     case arriveLate(after: TimeOfDay)
-    /// Leave work at this time (pick-up, or the other parent leaving). Alarm level.
+    /// Leave work at this time to keep the usual pick-up time. Reminder level.
+    case leaveWorkUsually(at: TimeOfDay)
+    /// Leave work at this time at the latest (pick-up deadline, or the other parent leaving). Alarm level.
     case leaveWork(at: TimeOfDay, reason: Reason)
     /// Be home before the other parent leaves.
     case beHome(by: TimeOfDay)

@@ -154,6 +154,9 @@ struct PrimaryButton: View {
 /// Secondary action, next to the main one.
 struct SecondaryButton: View {
     let title: String
+    /// Full width instead of the compact width used next to a primary button.
+    var expands = false
+    var height: CGFloat = Metrics.buttonHeight
     let action: () -> Void
 
     var body: some View {
@@ -161,7 +164,7 @@ struct SecondaryButton: View {
             Text(title)
                 .font(.button)
                 .foregroundStyle(Palette.text)
-                .frame(minWidth: Metrics.secondaryButtonWidth, minHeight: Metrics.buttonHeight)
+                .frame(minWidth: Metrics.secondaryButtonWidth, maxWidth: expands ? .infinity : nil, minHeight: height)
                 .overlay(RoundedRectangle(cornerRadius: Radius.button).strokeBorder(Palette.border, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: Radius.button))
         }
@@ -233,5 +236,128 @@ struct ListRow: View {
             Rectangle().fill(Palette.separator).frame(height: 1)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A large rounded tile holding one symbol, at the top of a full-screen step.
+struct IconTile: View {
+    let systemImage: String
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: Metrics.iconTileSymbol, weight: .light)) // design-ok: symbol size, not text
+            .foregroundStyle(Palette.text)
+            .frame(width: Metrics.iconTile, height: Metrics.iconTile)
+            .background(RoundedRectangle(cornerRadius: Radius.tile).fill(Palette.surfaceRaised))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Progress dots of a multi-step flow.
+struct PageDots: View {
+    let count: Int
+    let current: Int
+
+    var body: some View {
+        HStack(spacing: Spacing.s) {
+            ForEach(0..<count, id: \.self) { index in
+                Capsule()
+                    .fill(index == current ? Palette.text : Palette.border)
+                    .frame(width: index == current ? Metrics.pageDotActive : Metrics.pageDot, height: Metrics.pageDot)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(String(localized: "Step \(current + 1) of \(count)"))
+    }
+}
+
+/// A short reassurance line under a step: small icon and secondary text.
+struct AssuranceLine: View {
+    let systemImage: String
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: systemImage)
+            .font(.detail)
+            .foregroundStyle(Palette.textSecondary)
+    }
+}
+
+/// A row with a radio mark, for a single choice in a list.
+struct SelectionRow: View {
+    let title: String
+    var detail: String?
+    var dotColor: Color?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.m) {
+                Circle()
+                    .strokeBorder(isSelected ? Palette.text : Palette.textTertiary, lineWidth: 1.5)
+                    .overlay {
+                        if isSelected { Circle().fill(Palette.text).padding(Spacing.s / 2 + 2) }
+                    }
+                    .frame(width: Metrics.selectionMark, height: Metrics.selectionMark)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(title).font(.text).foregroundStyle(Palette.text)
+                    if let detail {
+                        Text(detail).font(.detail).foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                Spacer(minLength: Spacing.s)
+                if let dotColor {
+                    Circle().fill(dotColor).frame(width: Metrics.calendarDot, height: Metrics.calendarDot)
+                }
+            }
+            .padding(.vertical, Spacing.s)
+            .frame(minHeight: Metrics.buttonHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Layout of a full-screen step: dots, icon, title, text, content, then actions at the bottom.
+struct StepScreen<Content: View, Actions: View>: View {
+    var step: (current: Int, count: Int)?
+    let systemImage: String
+    let title: String
+    let message: String
+    @ViewBuilder var content: Content
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(spacing: Spacing.xxl) {
+            if let step {
+                PageDots(count: step.count, current: step.current)
+                    .padding(.top, Spacing.s)
+            }
+            ScrollView {
+                VStack(spacing: Spacing.xxl) {
+                    IconTile(systemImage: systemImage)
+                        .padding(.top, Spacing.xxl * 2)
+                    VStack(spacing: Spacing.s) {
+                        Text(title)
+                            .font(.screenTitle)
+                            .foregroundStyle(Palette.text)
+                        Text(message)
+                            .font(.text)
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Spacing.s)
+                    content
+                }
+            }
+            VStack(spacing: Spacing.m) {
+                actions
+            }
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.bottom, Spacing.l)
+        .background(Palette.background)
     }
 }

@@ -54,7 +54,8 @@ public struct ShiftEngine: Sendable {
                     missionName: mission.name,
                     leg: leg,
                     person: person,
-                    by: leg == .dropOff ? mission.dropOffBy : mission.pickUpBy,
+                    by: mission.deadline(leg),
+                    usual: mission.usualTime(leg),
                     isOverride: forced != nil
                 ))
             }
@@ -137,6 +138,12 @@ public struct ShiftEngine: Sendable {
         let leaveTimes = assignments
             .filter { $0.person == .me && $0.leg == .pickUp }
             .compactMap { a in active.first { $0.id == a.missionID }.map { a.by.adding(minutes: -$0.commuteMinutes) } }
+        let usualLeaveTimes = assignments
+            .filter { $0.person == .me && $0.leg == .pickUp && $0.usual != $0.by }
+            .compactMap { a in active.first { $0.id == a.missionID }.map { a.usual.adding(minutes: -$0.commuteMinutes) } }
+        if let earliest = usualLeaveTimes.min() {
+            notes.append(.leaveWorkUsually(at: earliest))
+        }
         if let earliest = leaveTimes.min() {
             notes.append(.leaveWork(at: earliest, reason: .pickUp))
         }
