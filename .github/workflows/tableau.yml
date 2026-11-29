@@ -2,7 +2,7 @@ name: Tableau GitHub
 
 # Range les cartes du tableau « Anticipe » à chaque changement d'issue ou de PR.
 # Lancement manuel (onglet Actions → Tableau GitHub → Run workflow) : range tout le tableau.
-# Besoin du secret PROJECT_TOKEN : jeton à accès limité, droit « Projects : lecture et écriture » seulement.
+# Besoin du secret PROJECT_TOKEN : jeton classique avec la seule case « project » (tableau de compte personnel).
 
 on:
   issues:
