@@ -71,22 +71,4 @@ jobs:
             echo "===== END OF LOG ====="
             grep -E "BUILD (SUCCEEDED|FAILED)|error:" build-ios.log 2>/dev/null | sed -E 's#^.*/(Anticipe|Engine)/#\1/#' | tail -20 || true
           } > summary.txt
-          git config user.name "anticipe-ci"
-          git config user.email "anticipe-ci@users.noreply.github.com"
-          mkdir -p /tmp/logs && cp summary.txt /tmp/logs/
-          # The token is only used here, to publish the log.
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch origin ci-logs:ci-logs 2>/dev/null || true
-          if git show-ref --quiet refs/heads/ci-logs; then
-            git worktree add /tmp/ci-logs ci-logs
-          else
-            git worktree add --detach /tmp/ci-logs
-            git -C /tmp/ci-logs checkout --orphan ci-logs
-            git -C /tmp/ci-logs rm -rf . >/dev/null 2>&1 || true
-          fi
-          slug="$(echo "${GITHUB_REF_NAME}" | tr '/' '-')"
-          mkdir -p "/tmp/ci-logs/${slug}"
-          cp /tmp/logs/summary.txt "/tmp/ci-logs/${slug}/latest.txt"
-          git -C /tmp/ci-logs add -A
-          git -C /tmp/ci-logs commit -m "Log ${GITHUB_REF_NAME} ${GITHUB_SHA::7}" || true
-          git -C /tmp/ci-logs push origin ci-logs || true
+          .github/scripts/publish-log.sh summary.txt "$(echo "${GITHUB_REF_NAME}" | tr '/' '-')"

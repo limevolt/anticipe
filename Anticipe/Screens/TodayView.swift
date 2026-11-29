@@ -7,6 +7,8 @@ struct TodayView: View {
     let forecast: Forecast
     let today: LocalDate
     @State private var done: Set<String> = []
+    /// Tasks put off with "Later": they go to the end of the list instead of disappearing.
+    @State private var later: [String] = []
 
     private var agenda: DayAgenda? { forecast.days.first }
 
@@ -85,7 +87,9 @@ struct TodayView: View {
 
     @ViewBuilder
     private func nowCard(_ agenda: DayAgenda) -> some View {
-        let pending = (forecast.overdue + agenda.tasks).filter { !done.contains($0.id) }
+        let open = (forecast.overdue + agenda.tasks).filter { !done.contains($0.id) }
+        let pending = open.filter { !later.contains($0.id) }
+            + later.compactMap { id in open.first { $0.id == id } }
         if let task = pending.first {
             Card {
                 HStack {
@@ -101,7 +105,10 @@ struct TodayView: View {
                 }
                 HStack(spacing: Spacing.s) {
                     PrimaryButton(title: String(localized: "Done"), systemImage: "checkmark") { done.insert(task.id) }
-                    SecondaryButton(title: String(localized: "Later")) { done.insert(task.id) }
+                    SecondaryButton(title: String(localized: "Later")) {
+                        later.removeAll { $0 == task.id }
+                        later.append(task.id)
+                    }
                 }
                 .padding(.top, Spacing.xs)
             }

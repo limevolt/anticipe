@@ -62,6 +62,34 @@ final class EdgeCaseTests: XCTestCase {
         XCTAssertEqual(forecast.unsorted.map(\.id), ["e"])
     }
 
+    func testEarlyShiftOverInTimeLetsPartnerDropOff() {
+        let events = [CalendarEvent(id: "p", title: "6-8", start: monday, calendar: "Partner")]
+        XCTAssertEqual(engine.plan(monday, events: events).assignment(.dropOff, mission: "daycare")?.person, .partner)
+    }
+
+    func testRemotePrefixOnlyCountsAtTheStart() {
+        let parser = ShiftParser(remotePrefixes: ["FAR"])
+        XCTAssertNil(parser.parse("18-8 FAR"))
+        XCTAssertEqual(parser.parse("FAR 18-8")?.isRemote, true)
+    }
+
+    func testConfiguredWordsAreFolded() {
+        var parser = ShiftParser()
+        parser.recoveryWords = ["Rést"]
+        XCTAssertEqual(parser.parse("rest")?.kind, .recovery)
+    }
+
+    func testPartnerEventsBeyondThePeriodDoNotTriggerRules() {
+        // A multi-day day off right after the period must not be read as a trip.
+        var vocabulary = Vocabulary.french
+        vocabulary.dayOffWords = ["trip"]
+        let settings = ScheduleSettings(partnerCalendar: "Partner", vocabulary: vocabulary)
+        let rules = [Rule(id: "trip", keywords: ["trip"], multiDayOnly: true, steps: [RuleStep("Pack", .daysBefore(2))])]
+        let event = CalendarEvent(id: "off", title: "Trip", start: monday.adding(days: 8), end: monday.adding(days: 10), calendar: "Partner")
+        let forecast = Planner(schedule: settings, rules: rules).forecast(today: monday, days: 7, events: [event])
+        XCTAssertTrue(forecast.days.allSatisfy { $0.tasks.isEmpty })
+    }
+
     func testInvalidDatesAreNormalized() {
         XCTAssertEqual(LocalDate(2026, 2, 30), LocalDate(2026, 3, 2))
         XCTAssertEqual(LocalDate(2026, 13, 1), LocalDate(2027, 1, 1))

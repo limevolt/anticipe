@@ -97,9 +97,12 @@ public struct ShiftEngine: Sendable {
             switch shift.kind {
             case .recovery, .dayOff:
                 return settings.defaultDropOff
-            case let .work(start, _):
-                // The other parent drops off only if they can still get to work on time.
-                return start < mission.dropOffBy.adding(minutes: mission.commuteMinutes) ? .me : .partner
+            case let .work(start, end):
+                // The other parent drops off if they can still get to work on time afterwards,
+                // or if an early shift is already over in time to drop off.
+                let startsTooEarly = start < mission.dropOffBy.adding(minutes: mission.commuteMinutes)
+                let endsInTime = !shift.isNight && end <= mission.dropOffBy.adding(minutes: -mission.commuteMinutes)
+                return startsTooEarly && !endsInTime ? .me : .partner
             }
         case .pickUp:
             guard let shift else { return backFromNight ? .partner : nil }

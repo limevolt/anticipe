@@ -27,7 +27,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test
         working-directory: Engine
-        run: swift test 2>&1 | tee ../engine.log
+        # bash, not the container's sh: pipefail keeps a failing test red despite the tee.
+        shell: bash
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee ../engine.log
       - name: Summary
         if: always()
         run: |

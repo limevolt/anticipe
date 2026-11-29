@@ -70,15 +70,20 @@ public struct ShiftParser: Sendable {
         }
 
         if words.count == 1 {
-            if recoveryWords.contains(words[0]) { return Shift(kind: .recovery, isRemote: isRemote) }
-            if dayOffWords.contains(words[0]) { return Shift(kind: .dayOff, isRemote: isRemote) }
+            // Configured words may be written with accents or capitals: compare folded forms.
+            if recoveryWords.contains(where: { TextNormalizer.words($0) == words }) {
+                return Shift(kind: .recovery, isRemote: isRemote)
+            }
+            if dayOffWords.contains(where: { TextNormalizer.words($0) == words }) {
+                return Shift(kind: .dayOff, isRemote: isRemote)
+            }
         }
 
-        // The rest must be exactly "start-end". Start again from the text to keep the dash.
-        let compact = TextNormalizer.fold(title)
-            .split(separator: " ", omittingEmptySubsequences: true)
-            .filter { !prefixes.contains(String($0)) }
-            .joined()
+        // The rest must be exactly "start-end". Start again from the text to keep the dash,
+        // dropping only a prefix recognized at the start ("18-8 FAR" is not a shift).
+        var tokens = TextNormalizer.fold(title).split(separator: " ", omittingEmptySubsequences: true)
+        if isRemote, !tokens.isEmpty { tokens.removeFirst() }
+        let compact = tokens.joined()
         let parts = compact.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 2,
               let start = Self.time(String(parts[0])),

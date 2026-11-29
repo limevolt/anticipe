@@ -89,6 +89,11 @@ public enum RuleParser {
         }
         let word = String(before[before.index(after: space)...])
         guard let n = number(word, v) else { return nil }
+        // A compound number ("twenty-one" written in several words) is not understood:
+        // better leave the delay empty than keep only its last word.
+        let previous = before[..<space].split(separator: " ").last.map(String.init) ?? ""
+        let links = v.keywordSeparators.map { $0.trimmingPunctuation() }
+        if number(previous, v) != nil || links.contains(previous) { return nil }
         return (before.index(after: space)..<r.upperBound, .daysBefore(n * days))
     }
 
@@ -204,12 +209,20 @@ private extension String {
         return s.trimmingPunctuation()
     }
 
-    /// Splits several trigger keywords on the vocabulary's separators.
+    /// Splits several trigger keywords on the vocabulary's separator words, ignoring case.
     func splitKeywords(on separators: [String]) -> [String] {
-        var parts = [self.trimmingPunctuation()]
-        for separator in separators {
-            parts = parts.flatMap { $0.splitOn(separator) }
+        let separatorWords = Set(separators.map { TextNormalizer.fold($0.trimmingPunctuation()) })
+        var parts: [String] = []
+        var current: [Substring] = []
+        for token in self.trimmingPunctuation().split(separator: " ", omittingEmptySubsequences: true) {
+            if separatorWords.contains(TextNormalizer.fold(String(token))) {
+                parts.append(current.joined(separator: " "))
+                current = []
+            } else {
+                current.append(token)
+            }
         }
+        parts.append(current.joined(separator: " "))
         return parts.map { $0.trimmingPunctuation() }.filter { !$0.isEmpty }
     }
 

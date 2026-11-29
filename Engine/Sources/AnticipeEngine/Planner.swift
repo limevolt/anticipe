@@ -37,12 +37,13 @@ public struct Planner: Sendable {
         let ruleEngine = RuleEngine(rules: rules)
         let last = today.adding(days: max(days, 1) - 1)
 
-        let plans = shifts.plan(from: today, days: days, events: events, overrides: overrides)
-        let consumed = plans.reduce(into: Set<String>()) { $0.formUnion($1.consumedEventIDs) }
-
-        // The other parent's shifts and evenings do not trigger rules.
         // Look far enough ahead for a "two weeks before" step to land in the period.
         let lookAhead = rules.flatMap(\.steps).map(\.offset.maxDays).max() ?? 0
+        let plans = shifts.plan(from: today, days: days, events: events, overrides: overrides)
+        // The other parent's shifts and evenings do not trigger rules, including beyond the period.
+        let consumed = shifts.plan(from: today, days: days + lookAhead, events: events, overrides: overrides)
+            .reduce(into: Set<String>()) { $0.formUnion($1.consumedEventIDs) }
+
         let ruleEvents = events.filter { !consumed.contains($0.id) && $0.start >= today && $0.start <= last.adding(days: lookAhead) }
         let tasks = ruleEngine.tasks(for: ruleEvents)
 

@@ -3,6 +3,7 @@ name: Board
 # Sorts the cards of the "Anticipe" project board on every issue or PR change.
 # Manual run (Actions tab → Board → Run workflow): sorts the whole board.
 # Needs the PROJECT_TOKEN secret: a classic token with only the "project" scope (user-owned board).
+# This is repository tooling calling the GitHub API; the app itself never uses the network.
 
 on:
   issues:
@@ -12,7 +13,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: board
+  # One queue per card, so a waiting event is never replaced by another card's event.
+  group: board-${{ github.event.issue.number || github.event.pull_request.number || 'all' }}
   cancel-in-progress: false
 
 permissions:

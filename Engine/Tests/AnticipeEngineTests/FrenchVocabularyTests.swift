@@ -72,6 +72,17 @@ final class FrenchVocabularyTests: XCTestCase {
         XCTAssertEqual(draft.offset, .daysBefore(1))
     }
 
+    func testCompoundNumberLeavesTheDelayEmpty() {
+        let draft = RuleParser.parse("Quand je vois dossier, rappelle-moi de préparer le dossier vingt et un jours avant")
+        XCTAssertNil(draft.offset)
+        XCTAssertFalse(draft.isComplete)
+    }
+
+    func testKeywordSeparatorIgnoresCase() {
+        let draft = RuleParser.parse("Quand je vois piscine OU natation, rappelle-moi de prendre le maillot la veille")
+        XCTAssertEqual(draft.keywords, ["piscine", "natation"])
+    }
+
     func testDefaultRulesMatchFrenchTitles() {
         let rules = Vocabulary.french.defaultRules
         let resto = CalendarEvent(id: "r", title: "Resto cousin", start: LocalDate(2026, 12, 11))

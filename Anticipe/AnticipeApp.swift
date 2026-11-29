@@ -3,12 +3,20 @@ import AnticipeEngine
 
 @main
 struct AnticipeApp: App {
-    private let today = LocalDate.today()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var today = LocalDate.today()
 
     var body: some Scene {
         WindowGroup {
             TodayView(forecast: DemoWeek.forecast(today: today), today: today)
                 .preferredColorScheme(.dark)
+                // A new day (midnight, time zone change) refreshes the plan without a restart.
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    today = LocalDate.today()
+                }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { today = LocalDate.today() }
         }
     }
 }

@@ -27,7 +27,7 @@ const ISSUE = `__typename id number state labels(first: 20) { nodes { name } }
   closedByPullRequestsReferences(first: 5, includeClosedPrs: false) { nodes { state } }
   ${STATUS}`;
 const PR = `__typename id number prState: state isDraft labels(first: 20) { nodes { name } }
-  closingIssuesReferences(first: 10) { nodes { number } }
+  closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner } } }
   ${STATUS}`;
 const FIELDS = { issues: ISSUE, pullRequests: PR };
 const EITHER = `... on Issue { ${ISSUE} } ... on PullRequest { ${PR} }`;
@@ -119,9 +119,16 @@ module.exports = async ({ github, context, core }) => {
   const number = context.payload.issue?.number ?? context.payload.pull_request?.number;
   if (number && context.eventName !== 'workflow_dispatch') {
     const n = await one(number);
+    if (!n) return;
     await place(n);
     if (n.__typename === 'PullRequest') {
-      for (const i of n.closingIssuesReferences.nodes) await place(await one(i.number));
+      // Only issues of this repository: a reference to another repository's issue is skipped.
+      const here = `${owner}/${repo}`;
+      for (const i of n.closingIssuesReferences.nodes) {
+        if (i.repository.nameWithOwner !== here) continue;
+        const issue = await one(i.number);
+        if (issue) await place(issue);
+      }
     }
     return;
   }
@@ -130,8 +137,8 @@ module.exports = async ({ github, context, core }) => {
   const all = [
     ...(await list('issues', 'states: OPEN', true)),
     ...(await list('pullRequests', 'states: OPEN', true)),
-    ...(await list('issues', `states: CLOSED, ${recent}`, false)),
-    ...(await list('pullRequests', `states: [CLOSED, MERGED], ${recent}`, false)),
+    ...(await list('issues', `states: CLOSED, ${recent}`, true)),
+    ...(await list('pullRequests', `states: [CLOSED, MERGED], ${recent}`, true)),
   ];
   for (const n of all) await place(n);
   core.info(`${all.length} items checked.`);

@@ -3,8 +3,8 @@
 An iPhone app that reads your calendar and tells you, ahead of time and insistently, what you need to do:
 who drops the child off and who picks them up, when to leave work, what to prepare before each event.
 
-- **Everything stays on the phone.** No account, no server, no analytics. The calendar is read-only,
-  straight from the iOS Calendar.
+- **Everything stays on the phone.** No account, no server, no analytics. The calendar will be read
+  read-only, straight from the iOS Calendar (in progress: the current build shows a fictional demo week).
 - **No AI.** Explicit, predictable, verifiable rules.
 - **Shifts first.** The app starts from the other parent's work shifts (`8-18`, `18-8`, recovery,
   day off…) to work out who does what each day.

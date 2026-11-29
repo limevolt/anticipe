@@ -14,7 +14,9 @@ pull requests, the `ci-logs` branch) can be read by anyone.
 
 ## 2. Everything stays on the phone
 
-No network connection, no third-party SDK, no analytics. When in doubt, choose safety.
+No network connection, no third-party SDK, no analytics in the app. When in doubt, choose safety.
+Only the repository tooling (CI, TestFlight upload, board sorting) uses the network, and it never
+handles calendar data.
 
 ## 3. Write once, reuse
 
@@ -35,8 +37,8 @@ No network connection, no third-party SDK, no analytics. When in doubt, choose s
 1. One issue per bug or idea (labels `bug` or `enhancement`, plus `engine`, `iPhone` or `design`).
 2. One branch, one pull request that says what changes and what to test. Never push to `main` directly.
 3. The build and the engine tests must be green, and review comments addressed.
-4. After the merge, the build goes to TestFlight; the issue gets the `to test` label, then is closed
-   once validated on the phone.
+4. After the merge, the build goes to TestFlight. Whoever made the change adds the `to test` label
+   and keeps the issue open; it is closed only once validated on the phone.
 
 ## Project board
 
