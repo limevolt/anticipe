@@ -160,18 +160,30 @@ struct FoldedText {
         self.sourceEnd = sourceEnd
     }
 
-    func firstRange(of needle: String) -> Range<String.Index>? {
-        folded.firstRange(of: needle)
-    }
-
-    func lastRange(of needle: String) -> Range<String.Index>? {
-        var found: Range<String.Index>?
+    /// Toutes les occurrences de `needle` qui tombent sur des limites de mots
+    /// (« la veille » ne se trouve pas dans « la veilleuse »).
+    private func ranges(of needle: String) -> [Range<String.Index>] {
+        guard let first = needle.first, let last = needle.last else { return [] }
+        let isWord: (Character) -> Bool = { $0.isLetter || $0.isNumber }
+        var found: [Range<String.Index>] = []
         var start = folded.startIndex
-        while let r = folded[start...].firstRange(of: needle) {
-            found = r
+        while start < folded.endIndex, let r = folded[start...].firstRange(of: needle) {
+            let before = r.lowerBound > folded.startIndex ? folded[folded.index(before: r.lowerBound)] : nil
+            let after = r.upperBound < folded.endIndex ? folded[r.upperBound] : nil
+            let leftOK = !isWord(first) || before.map { !isWord($0) } ?? true
+            let rightOK = !isWord(last) || after.map { !isWord($0) } ?? true
+            if leftOK && rightOK { found.append(r) }
             start = folded.index(after: r.lowerBound)
         }
         return found
+    }
+
+    func firstRange(of needle: String) -> Range<String.Index>? {
+        ranges(of: needle).first
+    }
+
+    func lastRange(of needle: String) -> Range<String.Index>? {
+        ranges(of: needle).last
     }
 
     func firstIndex(of ch: Character) -> String.Index? {

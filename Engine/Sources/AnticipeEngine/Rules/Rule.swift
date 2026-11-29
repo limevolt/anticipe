@@ -25,6 +25,14 @@ public enum Offset: Hashable, Sendable, Codable {
     /// Le dernier <jour de la semaine> strictement avant l'événement (« le lundi avant »).
     case weekdayBefore(Weekday)
 
+    /// Nombre de jours avant l'événement, au plus.
+    public var maxDays: Int {
+        switch self {
+        case let .daysBefore(n): max(n, 0)
+        case .weekdayBefore: 7
+        }
+    }
+
     public func date(before event: LocalDate) -> LocalDate {
         switch self {
         case let .daysBefore(n):

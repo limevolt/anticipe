@@ -27,6 +27,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Le jeton n'est pas laissé dans .git/config pendant la compilation.
+          persist-credentials: false
 
       - name: Outils
         run: |
@@ -51,6 +54,8 @@ jobs:
 
       - name: Publier le journal (branche ci-logs)
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           {
             echo "commit: ${GITHUB_SHA}"
@@ -69,6 +74,8 @@ jobs:
           git config user.name "anticipe-ci"
           git config user.email "anticipe-ci@users.noreply.github.com"
           mkdir -p /tmp/logs && cp summary.txt /tmp/logs/
+          # Le jeton ne sert qu'ici, pour publier le journal.
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch origin ci-logs:ci-logs 2>/dev/null || true
           if git show-ref --quiet refs/heads/ci-logs; then
             git worktree add /tmp/ci-logs ci-logs

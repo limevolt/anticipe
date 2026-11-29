@@ -7,14 +7,29 @@ public struct LocalDate: Hashable, Comparable, Sendable, Codable, CustomStringCo
     public let month: Int
     public let day: Int
 
+    /// Une date hors limites est ramenée au vrai jour : (2026, 2, 30) devient le 2 mars 2026.
     public init(_ year: Int, _ month: Int, _ day: Int) {
-        self.year = year
-        self.month = month
-        self.day = day
+        let (y, m, d) = Self.civil(from: Self.number(year, month, day))
+        self.year = y
+        self.month = m
+        self.day = d
     }
 
-    /// Nombre de jours depuis le 1er janvier 1970 (algorithme « days from civil »).
-    public var dayNumber: Int {
+    public init(dayNumber: Int) {
+        let (y, m, d) = Self.civil(from: dayNumber)
+        self.year = y
+        self.month = m
+        self.day = d
+    }
+
+    /// Nombre de jours depuis le 1er janvier 1970.
+    public var dayNumber: Int { Self.number(year, month, day) }
+
+    /// Algorithme « days from civil ». Accepte un mois hors de 1...12.
+    private static func number(_ year: Int, _ month: Int, _ day: Int) -> Int {
+        let shift = (month - 1 >= 0 ? (month - 1) / 12 : (month - 12) / 12)
+        let year = year + shift
+        let month = month - shift * 12
         let y = month <= 2 ? year - 1 : year
         let era = (y >= 0 ? y : y - 399) / 400
         let yoe = y - era * 400
@@ -24,7 +39,8 @@ public struct LocalDate: Hashable, Comparable, Sendable, Codable, CustomStringCo
         return era * 146_097 + doe - 719_468
     }
 
-    public init(dayNumber z0: Int) {
+    /// Algorithme « civil from days ».
+    private static func civil(from z0: Int) -> (Int, Int, Int) {
         let z = z0 + 719_468
         let era = (z >= 0 ? z : z - 146_096) / 146_097
         let doe = z - era * 146_097
@@ -33,7 +49,7 @@ public struct LocalDate: Hashable, Comparable, Sendable, Codable, CustomStringCo
         let mp = (5 * doy + 2) / 153
         let d = doy - (153 * mp + 2) / 5 + 1
         let m = mp < 10 ? mp + 3 : mp - 9
-        self.init(yoe + era * 400 + (m <= 2 ? 1 : 0), m, d)
+        return (yoe + era * 400 + (m <= 2 ? 1 : 0), m, d)
     }
 
     public func adding(days: Int) -> LocalDate {

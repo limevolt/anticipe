@@ -134,7 +134,7 @@ private extension DayNote {
 
 private extension DayPlan {
     var heroDetail: String? {
-        if let shift, shift.isNight, let start = shift.startTime { return "Elle part de nuit à \(start)" }
+        if let shift, shift.isNight, let start = shift.startTime { return "\(Person.partner.label) part de nuit à \(start)" }
         if let pick = assignments.first(where: { $0.leg == .pickUp && $0.person == .me }) {
             return "\(pick.missionName) avant \(pick.by)"
         }

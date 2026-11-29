@@ -31,6 +31,9 @@ jobs:
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Le jeton n'est pas laissé dans .git/config pendant la compilation.
+          persist-credentials: false
 
       - name: Outils
         run: |
@@ -146,6 +149,7 @@ jobs:
       - name: Publier le journal (branche ci-logs)
         if: always()
         env:
+          GH_TOKEN: ${{ github.token }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
@@ -165,11 +169,19 @@ jobs:
             grep -E "error|Error|EXPORT (SUCCEEDED|FAILED)|Upload succeeded|Uploaded|exportArchive" upload.log 2>/dev/null | sort -u | head -60 || true
           } > summary.txt
           # Jamais d'identifiant de clé ni de nom du titulaire dans un journal public.
-          for v in "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$OWNER_NAME"; do
-            [ -n "$v" ] && sed -i '' "s/$v/[masqué]/g" summary.txt
-          done
+          python3 - "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$OWNER_NAME" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path("summary.txt")
+          text = p.read_text()
+          for secret in sys.argv[1:]:
+              if secret:
+                  text = text.replace(secret, "[masqué]")
+          p.write_text(text)
+          PY
           git config user.name "anticipe-ci"
           git config user.email "anticipe-ci@users.noreply.github.com"
+          # Le jeton ne sert qu'ici, pour publier le journal.
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch origin ci-logs:ci-logs 2>/dev/null || true
           if git show-ref --quiet refs/heads/ci-logs; then
             git worktree add /tmp/ci-logs ci-logs

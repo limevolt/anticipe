@@ -111,6 +111,8 @@ public struct ShiftParser: Sendable {
         guard minuteText.isEmpty || minuteText.count == 2 else { return nil }
         let minute = Int(minuteText) ?? 0
         guard minute < 60 else { return nil }
-        return TimeOfDay(hour == 24 ? 0 : hour, minute)
+        // « 24 » = fin de journée, pas minuit du jour même : « 14-24 » n'est pas une nuit.
+        if hour == 24 { return minute == 0 ? TimeOfDay(23, 59) : nil }
+        return TimeOfDay(hour, minute)
     }
 }
