@@ -1,0 +1,36 @@
+# Relecture automatique des pull requests.
+language: fr-FR
+tone_instructions: "Sois concis et concret. Explique chaque remarque en une phrase simple."
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Règles du projet, par ordre de priorité :
+        1. Vie privée : aucune donnée personnelle réelle (prénom, adresse, horaires réels, e-mail,
+           identifiant, capture d'un vrai appareil) dans le code, les tests, la doc ou les messages.
+           Les exemples doivent être fictifs.
+        2. Tout reste sur le téléphone : signale toute connexion réseau, tout SDK tiers, toute
+           analytics, tout envoi de données hors de l'appareil.
+        3. Sécurité avant tout.
+        4. DRY : signale tout composant, style ou logique dupliqué qui devrait être partagé.
+    - path: "Anticipe/**/*.swift"
+      instructions: |
+        Interface SwiftUI. Couleurs, tailles de texte et rayons viennent uniquement des jetons
+        (Anticipe/Design/Tokens.swift, Typography.swift) et des composants de
+        Anticipe/Design/Components.swift. Cibles tactiles de 44 pt minimum, contraste 4,5:1,
+        couleur jamais seule porteuse de sens.
+    - path: "Engine/**/*.swift"
+      instructions: |
+        Moteur en Swift pur, sans framework Apple ni Foundation : il doit compiler sous Linux.
+        Chaque règle métier doit avoir un test avec des données fictives.
+chat:
+  auto_reply: true

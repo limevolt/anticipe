@@ -1,0 +1,57 @@
+# Projet Xcode généré par XcodeGen (https://github.com/yonaskolb/XcodeGen).
+# Anticipe.xcodeproj n'est pas versionné : `xcodegen generate` le recrée.
+
+name: Anticipe
+options:
+  bundleIdPrefix: com.limevolt
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: fr
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    # Équipe de signature du compte qui publie sur TestFlight.
+    DEVELOPMENT_TEAM: QG4XL95P47
+    CODE_SIGN_STYLE: Automatic
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    TARGETED_DEVICE_FAMILY: "1"
+
+packages:
+  AnticipeEngine:
+    path: Engine
+
+targets:
+  Anticipe:
+    type: application
+    platform: iOS
+    sources:
+      - path: Anticipe
+    dependencies:
+      - package: AnticipeEngine
+    info:
+      path: Anticipe/Info.plist
+      properties:
+        CFBundleDisplayName: Anticipe
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIUserInterfaceStyle: Dark
+        # Aucun chiffrement propre à l'app, aucune connexion réseau.
+        ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - Outfit-Regular.ttf
+          - Outfit-Medium.ttf
+          - Outfit-SemiBold.ttf
+        NSCalendarsFullAccessUsageDescription: Anticipe lit ton agenda sur ce téléphone pour te prévenir de ce qu'il faut préparer. Rien ne quitte l'iPhone.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.limevolt.anticipe
+        INFOPLIST_KEY_CFBundleDisplayName: Anticipe
