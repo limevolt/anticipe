@@ -1,0 +1,39 @@
+# Teste le moteur (horaires, missions, règles) sous Linux : rapide, sans Mac.
+# Se lance à chaque push et pull request qui touche Engine/.
+
+name: Moteur
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["Engine/**", ".github/workflows/moteur.yml"]
+  pull_request:
+    paths: ["Engine/**", ".github/workflows/moteur.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: moteur-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler et tester
+        working-directory: Engine
+        run: swift test 2>&1 | tee ../moteur.log
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "### Moteur"
+            echo '```'
+            grep -E "error:|failed|Executed [0-9]+ test" moteur.log | tail -40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

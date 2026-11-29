@@ -1,0 +1,47 @@
+name: Tableau GitHub
+
+# Range les cartes du tableau « Anticipe » à chaque changement d'issue ou de PR.
+# Lancement manuel (onglet Actions → Tableau GitHub → Run workflow) : range tout le tableau.
+# Besoin du secret PROJECT_TOKEN (jeton classique avec la case « project »).
+
+on:
+  issues:
+    types: [opened, reopened, closed, labeled, unlabeled]
+  pull_request:
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft, edited]
+  workflow_dispatch:
+
+concurrency:
+  group: tableau
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ranger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Jeton présent ?
+        id: jeton
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -z "$PROJECT_TOKEN" ]; then
+            echo "Secret PROJECT_TOKEN absent : tableau non rangé." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.jeton.outputs.ok == 'true'
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        if: steps.jeton.outputs.ok == 'true'
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const ranger = require('./.github/scripts/tableau.js');
+            await ranger({ github, context, core });

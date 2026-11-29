@@ -60,3 +60,13 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Anticipe
+# Projet généré par XcodeGen (project.yml)
+Anticipe.xcodeproj/
+Anticipe/Info.plist
+# Jamais de données réelles sur le dépôt public
+perso/
+*.ics
+*export*.json
+.DS_Store
