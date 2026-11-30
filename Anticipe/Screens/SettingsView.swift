@@ -1,23 +1,14 @@
 import SwiftUI
 import AnticipeEngine
 
-/// "Settings" tab (mockup v4: V4Reglages): calendars to watch, people, shifts, diagnostics.
+/// "Settings" tab (mockup v4: V4Reglages): short rows, each opening its own page.
 struct SettingsView: View {
     let model: AppModel
-
     @AppStorage(PreferenceKey.partnerCalendarID) private var partnerCalendarID = ""
-    @AppStorage(PreferenceKey.remotePrefixes) private var remotePrefixes = ""
     @State private var calendars: [CalendarReader.CalendarInfo] = []
-    @State private var shiftCounts: [String: Int] = [:]
     @State private var watched: Set<String> = []
-    @State private var partnerName = UserData.partnerName
 
-    /// Calendars grouped by account ("iCloud", a Gmail address), accounts sorted by name.
-    private var byAccount: [(account: String, calendars: [CalendarReader.CalendarInfo])] {
-        Dictionary(grouping: calendars, by: \.account)
-            .map { (account: $0.key, calendars: $0.value) }
-            .sorted { $0.account < $1.account }
-    }
+    private var watchedCount: Int { watched.isEmpty ? calendars.count : watched.intersection(calendars.map(\.id)).count }
 
     var body: some View {
         NavigationStack {
@@ -26,85 +17,37 @@ struct SettingsView: View {
                     Text(String(localized: "Settings"))
                         .font(.screenTitle)
                         .foregroundStyle(Palette.text)
-
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        SectionLabel(text: String(localized: "Calendars to watch"), systemImage: "calendar")
-                        ForEach(byAccount, id: \.account) { group in
-                            Text(group.account.isEmpty ? String(localized: "On this iPhone") : group.account)
-                                .font(.label)
-                                .foregroundStyle(Palette.textSecondary)
-                                .padding(.top, Spacing.s)
-                            ForEach(group.calendars) { calendar in
-                                CheckRow(
-                                    title: calendar.title,
-                                    detail: shiftCounts[calendar.id].map { String(localized: "\($0) shifts found") },
-                                    isOn: watched.isEmpty || watched.contains(calendar.id)
-                                ) {
-                                    toggle(calendar.id)
-                                }
-                            }
+                    VStack(spacing: 0) {
+                        NavigationLink {
+                            CalendarsSettingsView(model: model)
+                        } label: {
+                            ListRow(
+                                title: String(localized: "Calendars"),
+                                detail: String(localized: "Where I look for your events"),
+                                trailing: String(localized: "\(watchedCount) of \(calendars.count)"),
+                                systemImage: "calendar"
+                            )
                         }
-                    }
-
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        SectionLabel(text: String(localized: "Person working in shifts"), systemImage: "person")
-                        TextField(String(localized: "First name"), text: $partnerName)
-                            .font(.text)
-                            .foregroundStyle(Palette.text)
-                            .padding(.horizontal, Spacing.l)
-                            .frame(minHeight: Metrics.buttonHeight)
-                            .background(RoundedRectangle(cornerRadius: Radius.button).fill(Palette.surface))
-                            .onChange(of: partnerName) { _, name in
-                                UserData.partnerName = name.trimmingCharacters(in: .whitespaces)
-                                model.refresh()
-                            }
-                        Text(String(localized: "Calendar holding the shifts"))
-                            .font(.label)
-                            .foregroundStyle(Palette.textSecondary)
-                            .padding(.top, Spacing.s)
-                        VStack(spacing: 0) {
-                            ForEach(calendars) { calendar in
-                                SelectionRow(
-                                    title: calendar.title,
-                                    detail: CalendarText.detail(calendar, shifts: shiftCounts[calendar.id, default: 0]),
-                                    isSelected: partnerCalendarID == calendar.id
-                                ) {
-                                    partnerCalendarID = calendar.id
-                                    model.refresh()
-                                }
-                            }
+                        NavigationLink {
+                            ShiftsSettingsView(model: model)
+                        } label: {
+                            ListRow(
+                                title: String(localized: "Work shifts"),
+                                detail: shiftsSummary,
+                                systemImage: "person.2"
+                            )
                         }
-                        .padding(.horizontal, Spacing.l)
-                        .background(RoundedRectangle(cornerRadius: Radius.card).fill(Palette.surface))
-                    }
-
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        SectionLabel(text: String(localized: "Remote place prefixes"))
-                        TextField(String(localized: "e.g. FAR, NORTH"), text: $remotePrefixes)
-                            .font(.text)
-                            .foregroundStyle(Palette.text)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .padding(.horizontal, Spacing.l)
-                            .frame(minHeight: Metrics.buttonHeight)
-                            .background(RoundedRectangle(cornerRadius: Radius.button).fill(Palette.surface))
-                            .onSubmit(reload)
-                        Text(String(localized: "A shift written \"FAR 18-8\" is then read as a night shift at a remote place. Separate with commas."))
-                            .font(.detail)
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-
-                    NavigationLink {
-                        DiagnosticsView(model: model)
-                    } label: {
-                        ListRow(
-                            title: String(localized: "Diagnostics"),
-                            detail: String(localized: "What the app reads in your calendars"),
-                            systemImage: "stethoscope"
-                        )
+                        NavigationLink {
+                            DiagnosticsView(model: model)
+                        } label: {
+                            ListRow(
+                                title: String(localized: "Diagnostics"),
+                                detail: String(localized: "What the app reads in your calendars"),
+                                systemImage: "stethoscope"
+                            )
+                        }
                     }
                     .buttonStyle(.plain)
-
                     Label(String(localized: "Everything stays on this phone. No account, no server."), systemImage: "lock")
                         .font(.detail)
                         .foregroundStyle(Palette.textSecondary)
@@ -113,25 +56,98 @@ struct SettingsView: View {
                 .padding(.vertical, Spacing.xxl)
             }
             .background(Palette.background)
-            .onAppear(perform: load)
-            .onDisappear(perform: reload)
+            .onAppear {
+                calendars = model.reader.calendars
+                watched = UserData.watchedCalendarIDs
+            }
         }
     }
 
-    private func load() {
-        calendars = model.reader.calendars
-        shiftCounts = model.shiftCounts()
-        watched = UserData.watchedCalendarIDs
+    private var shiftsSummary: String {
+        let name = UserData.partnerName
+        let calendar = calendars.first { $0.id == partnerCalendarID }?.title
+        switch (name.isEmpty, calendar) {
+        case (_, nil): return String(localized: "Not set up")
+        case (true, let calendar?): return calendar
+        case (false, let calendar?): return "\(name) · \(calendar)"
+        }
+    }
+}
+
+/// Calendars to watch: one row per account; the account opens its calendars to check.
+struct CalendarsSettingsView: View {
+    let model: AppModel
+    @State private var calendars: [CalendarReader.CalendarInfo] = []
+    @State private var watched: Set<String> = []
+
+    private var accounts: [String] { Array(Set(calendars.map(\.account))).sorted() }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xxl) {
+                Text(String(localized: "Check the calendars where your appointments are. I ignore the others."))
+                    .font(.text)
+                    .foregroundStyle(Palette.textSecondary)
+                VStack(spacing: 0) {
+                    ForEach(accounts, id: \.self) { account in
+                        let mine = calendars.filter { $0.account == account }
+                        let on = mine.filter { isOn($0.id) }.count
+                        NavigationLink {
+                            AccountCalendarsView(model: model, account: account, calendars: mine, watched: $watched)
+                        } label: {
+                            ListRow(
+                                title: account.isEmpty ? String(localized: "On this iPhone") : account,
+                                detail: on == 0 ? String(localized: "None checked") : mine.filter { isOn($0.id) }.map(\.title).joined(separator: ", "),
+                                trailing: String(localized: "\(on) of \(mine.count)")
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.xxl)
+        }
+        .background(Palette.background)
+        .navigationTitle(String(localized: "Calendars"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            calendars = model.reader.calendars
+            watched = UserData.watchedCalendarIDs
+        }
     }
 
-    private func reload() {
-        model.refresh()
-        shiftCounts = model.shiftCounts()
+    private func isOn(_ id: String) -> Bool { watched.isEmpty || watched.contains(id) }
+}
+
+/// The calendars of one account, to check or uncheck.
+struct AccountCalendarsView: View {
+    let model: AppModel
+    let account: String
+    let calendars: [CalendarReader.CalendarInfo]
+    @Binding var watched: Set<String>
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(calendars) { calendar in
+                    CheckRow(title: calendar.title, isOn: watched.isEmpty || watched.contains(calendar.id)) {
+                        toggle(calendar.id)
+                    }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+                }
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.xxl)
+        }
+        .background(Palette.background)
+        .navigationTitle(account.isEmpty ? String(localized: "On this iPhone") : account)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     /// The first change from "all calendars" starts from all of them checked.
     private func toggle(_ id: String) {
-        if watched.isEmpty { watched = Set(calendars.map(\.id)) }
+        if watched.isEmpty { watched = Set(model.reader.calendars.map(\.id)) }
         if watched.contains(id) {
             // Keep at least one: an empty choice would mean "all calendars".
             guard watched.count > 1 else { return }
@@ -141,6 +157,100 @@ struct SettingsView: View {
         }
         UserData.watchedCalendarIDs = watched
         model.refresh()
+    }
+}
+
+/// Work shifts: whose they are, where they are written, and remote places. Explains what it is for.
+struct ShiftsSettingsView: View {
+    let model: AppModel
+    @AppStorage(PreferenceKey.partnerCalendarID) private var partnerCalendarID = ""
+    @AppStorage(PreferenceKey.remotePrefixes) private var remotePrefixes = ""
+    @State private var partnerName = UserData.partnerName
+    @State private var calendars: [CalendarReader.CalendarInfo] = []
+    @State private var shiftCounts: [String: Int] = [:]
+
+    /// Calendars with shifts first, then the others.
+    private var candidates: [CalendarReader.CalendarInfo] {
+        calendars.sorted { shiftCounts[$0.id, default: 0] > shiftCounts[$1.id, default: 0] }
+            .filter { shiftCounts[$0.id, default: 0] > 0 || $0.id == partnerCalendarID }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xxl) {
+                Text(String(localized: "If someone at home works in shifts (8-18, 18-8, Recovery, Day off…), I read them to tell you who drops off and picks up the little one, and when to leave work."))
+                    .font(.text)
+                    .foregroundStyle(Palette.textSecondary)
+
+                field(
+                    String(localized: "Their first name"),
+                    hint: String(localized: "Shown instead of \"the other parent\"."),
+                    text: $partnerName,
+                    placeholder: String(localized: "First name")
+                )
+                .onChange(of: partnerName) { _, name in
+                    UserData.partnerName = name.trimmingCharacters(in: .whitespaces)
+                    model.refresh()
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    SectionLabel(text: String(localized: "Calendar where their shifts are written"))
+                    if candidates.isEmpty {
+                        Text(String(localized: "No shift found in your calendars for the coming month."))
+                            .font(.detail)
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    ForEach(candidates) { calendar in
+                        SelectionRow(
+                            title: calendar.title,
+                            detail: CalendarText.detail(calendar, shifts: shiftCounts[calendar.id, default: 0]),
+                            isSelected: partnerCalendarID == calendar.id
+                        ) {
+                            partnerCalendarID = calendar.id
+                            model.refresh()
+                        }
+                    }
+                }
+
+                field(
+                    String(localized: "Remote places"),
+                    hint: String(localized: "A word written before a shift for a place far away, e.g. \"FAR 18-8\". I then tell you to leave work earlier. Separate with commas."),
+                    text: $remotePrefixes,
+                    placeholder: String(localized: "e.g. FAR, NORTH")
+                )
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .onSubmit(load)
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.xxl)
+        }
+        .background(Palette.background)
+        .navigationTitle(String(localized: "Work shifts"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: load)
+        .onDisappear { model.refresh() }
+    }
+
+    private func field(_ title: String, hint: String, text: Binding<String>, placeholder: String) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            SectionLabel(text: title)
+            TextField(placeholder, text: text)
+                .font(.text)
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, Spacing.l)
+                .frame(minHeight: Metrics.buttonHeight)
+                .background(RoundedRectangle(cornerRadius: Radius.button).fill(Palette.surface))
+            Text(hint)
+                .font(.detail)
+                .foregroundStyle(Palette.textSecondary)
+        }
+    }
+
+    private func load() {
+        model.refresh()
+        calendars = model.reader.calendars
+        shiftCounts = model.shiftCounts()
     }
 }
 

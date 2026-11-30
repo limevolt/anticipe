@@ -1850,6 +1850,166 @@
           }
         }
       }
+    },
+    "Calendars": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendriers"
+          }
+        }
+      }
+    },
+    "Where I look for your events": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où je cherche tes événements"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Work shifts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horaires de travail"
+          }
+        }
+      }
+    },
+    "Not set up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas configuré"
+          }
+        }
+      }
+    },
+    "Check the calendars where your appointments are. I ignore the others.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coche les calendriers où se trouvent tes rendez-vous. J'ignore les autres."
+          }
+        }
+      }
+    },
+    "None checked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun coché"
+          }
+        }
+      }
+    },
+    "If someone at home works in shifts (8-18, 18-8, Recovery, Day off…), I read them to tell you who drops off and picks up the little one, and when to leave work.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si quelqu'un à la maison travaille par postes (8-18, 18-8, Récup, Congé…), je les lis pour te dire qui dépose et récupère le petit, et quand quitter le boulot."
+          }
+        }
+      }
+    },
+    "Their first name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son prénom"
+          }
+        }
+      }
+    },
+    "Shown instead of \"the other parent\".": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiché à la place de « l'autre parent »."
+          }
+        }
+      }
+    },
+    "Calendar where their shifts are written": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendrier où ses postes sont écrits"
+          }
+        }
+      }
+    },
+    "No shift found in your calendars for the coming month.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun poste trouvé dans tes calendriers pour le mois qui vient."
+          }
+        }
+      }
+    },
+    "Remote places": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lieux éloignés"
+          }
+        }
+      }
+    },
+    "A word written before a shift for a place far away, e.g. \"FAR 18-8\". I then tell you to leave work earlier. Separate with commas.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mot écrit devant un poste dans un lieu éloigné, par ex. « VOIR 18-8 ». Je te dis alors de partir plus tôt du boulot. Sépare par des virgules."
+          }
+        }
+      }
+    },
+    "To do": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire"
+          }
+        }
+      }
+    },
+    "All day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journée"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
