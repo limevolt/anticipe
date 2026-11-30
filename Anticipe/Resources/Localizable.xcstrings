@@ -2070,6 +2070,16 @@
           }
         }
       }
+    },
+    "What it changes for you": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que ça change pour toi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

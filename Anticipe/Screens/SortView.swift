@@ -51,7 +51,8 @@ struct SortView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Spacing.xl)
             .padding(.vertical, Spacing.xxl)
-            .background(Palette.background)
+            .background(Palette.background.ignoresSafeArea())
+            .presentationBackground(Palette.background)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Close")) { dismiss() }
