@@ -72,10 +72,9 @@ struct OnboardingView: View {
                 } else {
                     VStack(spacing: 0) {
                         ForEach(calendars) { calendar in
-                            let count = shiftCounts[calendar.id, default: 0]
                             SelectionRow(
                                 title: calendar.title,
-                                detail: count > 0 ? String(localized: "\(count) shifts found") : nil,
+                                detail: CalendarText.detail(calendar, shifts: shiftCounts[calendar.id, default: 0]),
                                 isSelected: partnerCalendarID == calendar.id
                             ) {
                                 partnerCalendarID = calendar.id

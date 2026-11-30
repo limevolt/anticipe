@@ -15,6 +15,19 @@ final class CalendarReader {
     struct CalendarInfo: Identifiable, Hashable {
         let id: String
         let title: String
+        /// The account holding it (iCloud, a Gmail address, "On My iPhone"), to tell two "Home" apart.
+        let account: String
+    }
+
+    /// What the Calendar really knows about one event, for the diagnostics screen.
+    struct RawEvent: Identifiable {
+        let event: CalendarEvent
+        let calendarTitle: String
+        let account: String
+        /// Organizer name or address; often missing for an event without guests.
+        let organizer: String?
+        let attendees: Int
+        var id: String { event.id }
     }
 
     private let store = EKEventStore()
@@ -34,13 +47,15 @@ final class CalendarReader {
                 continuation.resume(returning: granted)
             }
         }
+        // A store created before access was granted can keep seeing an empty calendar.
+        if granted { store.reset() }
         return granted ? .granted : .denied
     }
 
     var calendars: [CalendarInfo] {
         guard access == .granted else { return [] }
         return store.calendars(for: .event)
-            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title) }
+            .map { CalendarInfo(id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "") }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
@@ -52,6 +67,25 @@ final class CalendarReader {
         else { return [] }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
         return store.events(matching: predicate).map { Self.convert($0, calendar: calendar) }
+    }
+
+    /// Every event between two days with what the Calendar knows about it (diagnostics only).
+    func rawEvents(from first: LocalDate, through last: LocalDate, calendar: Calendar = .current) -> [RawEvent] {
+        guard access == .granted,
+              let start = calendar.date(from: first.components),
+              let end = calendar.date(from: last.adding(days: 1).components)
+        else { return [] }
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        return store.events(matching: predicate).map { event in
+            let organizer = event.organizer.map { $0.name ?? $0.url.absoluteString.replacingOccurrences(of: "mailto:", with: "") }
+            return RawEvent(
+                event: Self.convert(event, calendar: calendar),
+                calendarTitle: event.calendar?.title ?? "",
+                account: event.calendar?.source?.title ?? "",
+                organizer: organizer,
+                attendees: event.attendees?.count ?? 0
+            )
+        }
     }
 
     /// Calls `onChange` whenever the Calendar database changes (a new shift, a moved event…).

@@ -48,6 +48,24 @@ final class AppModel {
         forecast = Planner(schedule: schedule, rules: rules).forecast(today: today, days: days, events: events)
     }
 
+    /// Events of the coming two weeks with how the engine reads each one (diagnostics screen).
+    func diagnostics() -> [(raw: CalendarReader.RawEvent, reading: EventReading)] {
+        let schedule = Preferences.scheduleSettings()
+        let parser = ShiftParser(remotePrefixes: schedule.remotePrefixes)
+        let rules = schedule.vocabulary.defaultRules
+        return reader.rawEvents(from: today, through: today.adding(days: days)).map { raw in
+            let reading: EventReading
+            if parser.parse(raw.event.title) != nil {
+                reading = raw.event.calendar == schedule.partnerCalendar ? .shift : .shiftElsewhere
+            } else if rules.contains(where: { $0.matches(raw.event) }) {
+                reading = .rule
+            } else {
+                reading = .toSort
+            }
+            return (raw, reading)
+        }
+    }
+
     /// Number of shifts found per calendar over the coming month, to help pick the right one.
     /// One read of the Calendar for all calendars.
     func shiftCounts() -> [String: Int] {
@@ -58,4 +76,9 @@ final class AppModel {
         }
         return counts
     }
+}
+
+/// How the engine reads one calendar event (diagnostics screen).
+enum EventReading {
+    case shift, shiftElsewhere, rule, toSort
 }
