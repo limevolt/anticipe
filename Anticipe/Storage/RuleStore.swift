@@ -4,7 +4,7 @@ import AnticipeEngine
 /// The user's own rules, the shipped rules they turned off, the events they sorted as
 /// "nothing to prepare", and the calendars they watch. Kept in this iPhone's local defaults only.
 enum UserData {
-    private static let defaults = UserDefaults.standard
+    private static var defaults: UserDefaults { .standard }
     private static let rulesKey = "userRules"
     private static let disabledKey = "disabledRuleIDs"
     private static let ignoredKey = "ignoredEventIDs"
