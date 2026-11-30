@@ -11,11 +11,14 @@ public struct Forecast: Hashable, Sendable {
     public let overdue: [PlannedTask]
     /// Events no rule covers: to sort.
     public let unsorted: [CalendarEvent]
+    /// Tasks due after the period shown (a gift to buy three weeks ahead): reminders only.
+    public let later: [PlannedTask]
 
-    public init(days: [DayAgenda], overdue: [PlannedTask], unsorted: [CalendarEvent]) {
+    public init(days: [DayAgenda], overdue: [PlannedTask], unsorted: [CalendarEvent], later: [PlannedTask] = []) {
         self.days = days
         self.overdue = overdue
         self.unsorted = unsorted
+        self.later = later
     }
 }
 
@@ -61,7 +64,8 @@ public struct Planner: Sendable {
         return Forecast(
             days: agenda,
             overdue: overdue,
-            unsorted: ruleEngine.unsorted(upcoming, ignoring: consumed)
+            unsorted: ruleEngine.unsorted(upcoming, ignoring: consumed),
+            later: tasks.filter { $0.due > last }
         )
     }
 }

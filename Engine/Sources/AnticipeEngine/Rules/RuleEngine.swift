@@ -10,6 +10,8 @@ public struct PlannedTask: Hashable, Sendable, Codable, Identifiable {
     public let eventID: String
     public let eventTitle: String
     public let eventDate: LocalDate
+    /// Start time of the event, `nil` for an all-day event.
+    public var eventTime: TimeOfDay? = nil
 }
 
 /// Applies rules to events and spots the ones no rule covers.
@@ -34,7 +36,8 @@ public struct RuleEngine: Sendable {
                         ruleID: rule.id,
                         eventID: event.id,
                         eventTitle: event.title,
-                        eventDate: event.start
+                        eventDate: event.start,
+                        eventTime: event.startTime
                     ))
                 }
             }

@@ -2320,6 +2320,337 @@
           }
         }
       }
+    },
+    "%@ drops off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dépose"
+          }
+        }
+      }
+    },
+    "%@ picks up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ récupère"
+          }
+        }
+      }
+    },
+    "%@: who does the daycare?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : qui fait la crèche ?"
+          }
+        }
+      }
+    },
+    "%@: who drops off the little one?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : qui dépose le petit ?"
+          }
+        }
+      }
+    },
+    "%@: who picks up the little one?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : qui récupère le petit ?"
+          }
+        }
+      }
+    },
+    "%lld days left.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il reste %lld jours."
+          }
+        }
+      }
+    },
+    "%lld weeks left.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il reste %lld semaines."
+          }
+        }
+      }
+    },
+    "Alarm: for now like Urgent. Ringing in silent mode comes next.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarme : pour l'instant comme Urgent. La sonnerie en mode silencieux arrive ensuite."
+          }
+        }
+      }
+    },
+    "Alone with the little one in the evening": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seul avec le petit le soir"
+          }
+        }
+      }
+    },
+    "Around %@, before %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vers %1$@, avant %2$@."
+          }
+        }
+      }
+    },
+    "In 1 hour": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans 1 h"
+          }
+        }
+      }
+    },
+    "It's today.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est aujourd'hui."
+          }
+        }
+      }
+    },
+    "It's tomorrow.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est demain."
+          }
+        }
+      }
+    },
+    "Leave work at %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pars du boulot à %@"
+          }
+        }
+      }
+    },
+    "Leave work in %lld min: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pars du boulot dans %1$lld min : %2$@"
+          }
+        }
+      }
+    },
+    "Leave work now (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pars du boulot maintenant (%@)"
+          }
+        }
+      }
+    },
+    "No daycare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de crèche"
+          }
+        }
+      }
+    },
+    "Normal: one notification, then once more the next day if not done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal : une notification, puis une autre le lendemain si ce n'est pas fait."
+          }
+        }
+      }
+    },
+    "Nothing to prepare.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à préparer."
+          }
+        }
+      }
+    },
+    "Notification at %@, and the evening recap at %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification à %1$@, puis le récap du soir à %2$@."
+          }
+        }
+      }
+    },
+    "Notification at %@, or an hour before an early event.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification à %@, ou une heure avant un événement matinal."
+          }
+        }
+      }
+    },
+    "Reminder %lld.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldᵉ rappel."
+          }
+        }
+      },
+      "comment": "Ordinal: 2nd reminder"
+    },
+    "Seen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vu"
+          }
+        }
+      }
+    },
+    "To decide with %@, in %lld days. Tap to choose.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À décider avec %1$@, dans %2$lld jours. Touche pour choisir."
+          }
+        }
+      }
+    },
+    "To do: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire : %@"
+          }
+        }
+      }
+    },
+    "Tomorrow: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demain : %@"
+          }
+        }
+      }
+    },
+    "Who drops off? To decide": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui dépose ? À décider"
+          }
+        }
+      }
+    },
+    "Who picks up? To decide": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui récupère ? À décider"
+          }
+        }
+      }
+    },
+    "You drop off the little one at %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu déposes le petit à %@"
+          }
+        }
+      }
+    },
+    "You pick up the little one at %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu récupères le petit à %@"
+          }
+        }
+      }
+    },
+    "nothing planned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rien de prévu"
+          }
+        }
+      }
+    },
+    "your day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ta journée"
+          }
+        }
+      }
+    },
+    "Urgent: comes back every 10 minutes, 6 times, then again later until \"Done\".": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urgent : relance toutes les 10 min, 6 fois, puis encore plus tard jusqu'à « Fait »."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

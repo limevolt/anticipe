@@ -15,6 +15,15 @@ public struct LocalDate: Hashable, Comparable, Sendable, Codable, CustomStringCo
         self.day = d
     }
 
+    /// Reads "2026-12-01" (the `description` format). `nil` for anything else.
+    public init?(text: String) {
+        let parts = text.split(separator: "-").map { Int($0) }
+        guard parts.count == 3, let y = parts[0], let m = parts[1], let d = parts[2],
+              (1...12).contains(m), (1...31).contains(d) else { return nil }
+        self.init(y, m, d)
+        guard self.month == m, self.day == d else { return nil }
+    }
+
     public init(dayNumber: Int) {
         let (y, m, d) = Self.civil(from: dayNumber)
         self.year = y

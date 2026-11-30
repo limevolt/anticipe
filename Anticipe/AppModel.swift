@@ -1,11 +1,15 @@
 import Foundation
 import Observation
+import UserNotifications
 import AnticipeEngine
 
 /// Holds what the screens show: calendar access and the forecast computed from the real calendar.
 @MainActor
 @Observable
 final class AppModel {
+    /// One model for the screens, the notification buttons and the background refresh.
+    static let shared = AppModel()
+
     private(set) var access: CalendarReader.Access
     private(set) var today = LocalDate.today()
     private(set) var forecast: Forecast?
@@ -16,6 +20,11 @@ final class AppModel {
 
     @ObservationIgnored let reader = CalendarReader()
     @ObservationIgnored private var observer: NSObjectProtocol?
+    @ObservationIgnored private var scheduling: Task<Void, Never>?
+    /// The event to show, opened from a notification.
+    var openedEvent: CalendarEvent?
+    /// A leg to decide, opened from a notification.
+    var pendingDecision: LegDecision?
 
     /// Days shown, and how far back events are read (night shifts, overdue preparations).
     private let days = 14
@@ -37,6 +46,13 @@ final class AppModel {
         today = LocalDate.today()
         guard access == .granted else {
             forecast = nil
+            // Stop a batch being added, then clear: nothing from the calendar stays scheduled.
+            let previous = scheduling
+            previous?.cancel()
+            scheduling = Task {
+                await previous?.value
+                Notifications.removeAll()
+            }
             return
         }
         if observer == nil {
@@ -57,11 +73,99 @@ final class AppModel {
             today: today, days: days, events: events, overrides: UserData.overrides
         )
         let ignored = UserData.ignoredEventIDs
-        forecast = Forecast(
+        let forecast = Forecast(
             days: result.days,
             overdue: result.overdue,
-            unsorted: result.unsorted.filter { !ignored.contains($0.id) }
+            unsorted: result.unsorted.filter { !ignored.contains($0.id) },
+            later: result.later
         )
+        self.forecast = forecast
+        scheduleNotifications(forecast)
+    }
+
+    /// Re-reads the calendar and waits until the notifications are scheduled (background refresh).
+    func refreshNow() async {
+        refresh()
+        await notificationsScheduled()
+    }
+
+    /// Waits for the latest scheduling, including one started by a calendar change meanwhile.
+    private func notificationsScheduled() async {
+        while let task = scheduling {
+            await task.value
+            if scheduling == task { return }
+        }
+    }
+
+    // MARK: Notifications
+
+    /// Works out every reminder from the forecast and replaces the pending notifications.
+    private func scheduleNotifications(_ forecast: Forecast) {
+        let now = Moment.now()
+        var snoozes = UserData.snoozes
+        snoozes = snoozes.filter { $0.value > now }
+        if snoozes.count != UserData.snoozes.count { UserData.snoozes = snoozes }
+        let done = Store.doneTaskIDs()
+        // The limit applies after empty recaps are dropped, so later reminders fill their places.
+        let limit = ReminderSettings().limit
+        let planner = ReminderPlanner(settings: ReminderSettings(limit: Int.max))
+        let reminders = planner.reminders(for: forecast, now: now, done: done, snoozed: snoozes)
+        var batch: [UNNotificationRequest] = []
+        for reminder in reminders where batch.count < limit {
+            if let content = notificationContent(for: reminder, done: done) {
+                batch.append(Notifications.request(for: reminder, content: content))
+            }
+        }
+        let requests = batch
+        let previous = scheduling
+        previous?.cancel()
+        scheduling = Task {
+            await previous?.value
+            await Notifications.schedule(requests)
+        }
+        BackgroundRefresh.submit()
+    }
+
+    /// Marks a task done (or not) from a screen or a notification; its reminders stop.
+    func setDone(_ done: Bool, taskID: String) {
+        record(done, taskID: taskID)
+        if done { Task { await Notifications.clearDelivered(taskID: taskID) } }
+        refresh()
+    }
+
+    /// Stores the state of a task; a done task forgets its snooze.
+    private func record(_ done: Bool, taskID: String) {
+        Store.setDone(done, taskID: taskID)
+        if done { UserData.snoozes[taskID] = nil }
+    }
+
+    /// A button or a tap on a notification. Returns once the notifications are rescheduled.
+    func handleNotification(action: String, info: [String: String]) async {
+        let now = Moment.now()
+        let taskID = info["taskID"]
+        switch action {
+        case NotificationAction.done:
+            guard let taskID else { return }
+            record(true, taskID: taskID)
+            await Notifications.clearDelivered(taskID: taskID)
+        case NotificationAction.inOneHour:
+            if let taskID { UserData.snoozes[taskID] = now.adding(minutes: 60) }
+        case NotificationAction.tomorrow:
+            if let taskID { UserData.snoozes[taskID] = now.adding(minutes: 24 * 60) }
+        case NotificationAction.seen, UNNotificationDismissActionIdentifier:
+            return
+        default:
+            // A tap: open the event the reminder is about, or ask who does a leg to decide.
+            refresh()
+            if let eventID = info["eventID"] {
+                openedEvent = event(id: eventID)
+            } else if let mission = info["missionID"], let leg = info["leg"].flatMap(Leg.init(rawValue:)),
+                      let day = info["day"].flatMap(LocalDate.init(text:)) {
+                pendingDecision = LegDecision(missionID: mission, leg: leg, date: day, isUndecided: true)
+            }
+            return
+        }
+        await refreshNow()
     }
 
     /// Work shifts known so far, earliest start first: one row each in the shift table.

@@ -8,7 +8,6 @@ import AnticipeEngine
 struct TodayView: View {
     let model: AppModel
     @Query private var completed: [CompletedTask]
-    @Environment(\.modelContext) private var context
     /// Tasks put off with "Later": they go to the end of the list instead of disappearing.
     @State private var later: [String] = []
     @State private var openEvent: CalendarEvent?
@@ -83,7 +82,7 @@ struct TodayView: View {
                 }
                 HStack(spacing: Spacing.s) {
                     PrimaryButton(title: String(localized: "Done"), systemImage: "checkmark") {
-                        context.insert(CompletedTask(taskID: task.id))
+                        model.setDone(true, taskID: task.id)
                     }
                     SecondaryButton(title: String(localized: "Later")) {
                         later.removeAll { $0 == task.id }
@@ -116,7 +115,7 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     ForEach(tasks) { task in
                         TaskRow(task: task, today: today) {
-                            context.insert(CompletedTask(taskID: task.id))
+                            model.setDone(true, taskID: task.id)
                         } open: {
                             openEvent = model.event(id: task.eventID)
                         }

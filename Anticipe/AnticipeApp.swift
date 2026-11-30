@@ -4,8 +4,9 @@ import AnticipeEngine
 
 @main
 struct AnticipeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
-    @State private var model = AppModel()
+    @State private var model = AppModel.shared
     @AppStorage(PreferenceKey.onboardingDone) private var onboardingDone = false
 
     var body: some Scene {
@@ -17,7 +18,7 @@ struct AnticipeApp: App {
                     model.refresh()
                 }
         }
-        .modelContainer(for: CompletedTask.self)
+        .modelContainer(Store.container)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.refresh() }
         }
@@ -37,5 +38,17 @@ struct AnticipeApp: App {
                 .ignoresSafeArea()
                 .onAppear { model.refresh() }
         }
+    }
+}
+
+/// Set up before the first screen: a tap on a notification can launch the app.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        Notifications.setUp()
+        BackgroundRefresh.register()
+        return true
     }
 }
