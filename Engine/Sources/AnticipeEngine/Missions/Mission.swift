@@ -137,10 +137,13 @@ public enum DayKind: String, Hashable, Sendable, Codable, CaseIterable {
 public struct LegRule: Hashable, Sendable, Codable {
     public let day: DayKind
     public let leg: Leg
+    /// Only for these hours ("10-18"); `nil` = every shift of that kind. Wins over the general row.
+    public let hours: String?
 
-    public init(_ day: DayKind, _ leg: Leg) {
+    public init(_ day: DayKind, _ leg: Leg, hours: String? = nil) {
         self.day = day
         self.leg = leg
+        self.hours = hours
     }
 }
 

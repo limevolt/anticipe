@@ -2250,6 +2250,36 @@
           }
         }
       }
+    },
+    "When %@ works %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand %1$@ fait %2$@"
+          }
+        }
+      }
+    },
+    "Auto · %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto · %@"
+          }
+        }
+      }
+    },
+    "nobody": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "personne"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

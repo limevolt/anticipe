@@ -48,3 +48,29 @@ final class LegChoiceTests: XCTestCase {
         XCTAssertTrue(auto.undecided.isEmpty)
     }
 }
+
+final class ShiftHoursRowTests: XCTestCase {
+    func testHoursKey() {
+        XCTAssertEqual(Shift(kind: .work(start: TimeOfDay(10), end: TimeOfDay(18))).hoursKey, "10-18")
+        XCTAssertEqual(Shift(kind: .work(start: TimeOfDay(8, 30), end: TimeOfDay(17))).hoursKey, "8h30-17")
+        XCTAssertNil(Shift(kind: .recovery).hoursKey)
+    }
+
+    /// Thursday is "10-18": its own row wins over the general day row.
+    func testExactHoursWinOverTheGeneralRow() {
+        var settings = SampleWeek.settings
+        settings.legChoices = [
+            LegRule(.day, .pickUp): .partner,
+            LegRule(.day, .pickUp, hours: "10-18"): .toDecide,
+        ]
+        let plan = ShiftEngine(settings: settings).plan(SampleWeek.day(3), events: SampleWeek.events)
+        XCTAssertEqual(plan.undecided.map(\.leg), [.pickUp])
+    }
+
+    func testAutomaticIsExposed() {
+        let engine = ShiftEngine(settings: SampleWeek.settings)
+        let mission = SampleWeek.settings.missions[0]
+        let tenToSix = Shift(kind: .work(start: TimeOfDay(10), end: TimeOfDay(18)))
+        XCTAssertEqual(engine.automatic(.pickUp, shift: tenToSix, afterNight: false, mission: mission), .me)
+    }
+}
