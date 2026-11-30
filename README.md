@@ -1,14 +1,22 @@
 # Anticipe
 
-An iPhone app that reads your calendar and tells you, ahead of time and insistently, what you need to do:
-who drops the child off and who picks them up, when to leave work, what to prepare before each event.
+An iPhone assistant for people who forget things. It does the weekly review you never do:
+it reads your calendars, works out what each event asks of you, and reminds you ahead of time,
+insistently if needed, until it is done.
 
-- **Everything stays on the phone.** No account, no server, no analytics. The calendar will be read
-  read-only, straight from the iOS Calendar (in progress: the current build shows a fictional demo week).
-- **No AI.** Explicit, predictable, verifiable rules.
-- **Shifts first.** The app starts from the other parent's work shifts (`8-18`, `18-8`, recovery,
-  day off…) to work out who does what each day.
-- **Keyword rules**, dictated in one sentence: "when I see swimming, remind me to pack the bag the day before".
+- **An assistant, not a calendar.** It does not replace your calendar app. It turns your events into
+  things to do ("Saint-Nicolas Saturday: buy the gift", "Night shift Tuesday: leave work at 16:30"),
+  and every task always says which event it is for.
+- **Notifications first.** You should not have to open the app. Reminders come early (days or even
+  weeks ahead), the evening before, and at the right moment. Each rule sets how insistent it is:
+  Normal, Urgent (repeats until done) or Alarm (rings in silent mode).
+- **Everything stays on the phone.** No account, no server, no analytics. Calendars are read
+  read-only, straight from the iOS Calendar.
+- **No AI.** Explicit, predictable, verifiable rules, dictated in one sentence:
+  "when I see swimming, remind me to pack the bag the day before". An unknown event is offered "to sort".
+- **Generic.** One calendar or several, shared or not, one person or a household. Work shifts
+  (`8-18`, `18-8`, recovery, day off…) are one rule template among others: they work out who drops
+  the child off, who picks them up and when to leave work.
 
 > Work in progress. Working title.
 
