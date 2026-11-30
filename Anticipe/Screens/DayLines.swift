@@ -110,7 +110,7 @@ extension AppModel {
                     kind: .deduced
                 ))
             }
-            if plan.missingShift {
+            if plan.missingShift, !plan.bothLegsKnown {
                 lines.append(DayLine(
                     id: "missing-shift",
                     time: nil,
@@ -153,7 +153,7 @@ extension AppModel {
         if let plan = agenda?.plan, plan.isAloneEvening {
             parts.append(String(localized: "You are alone with the little one tonight."))
         }
-        if let plan = agenda?.plan, plan.missingShift {
+        if let plan = agenda?.plan, plan.missingShift, !plan.bothLegsKnown {
             parts.append(String(localized: "No shift found: who does the daycare is not known."))
         }
         if let plan = agenda?.plan, !plan.undecided.isEmpty {
@@ -311,17 +311,28 @@ struct ActionableDayLines: View {
 
     var body: some View {
         ForEach(lines) { line in
-            Button {
-                if let decision = line.decision {
-                    deciding = decision
-                } else if let id = line.eventID {
-                    openEvent = model.event(id: id)
+            let row = DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
+            if line.isActionable {
+                Button {
+                    if let decision = line.decision {
+                        deciding = decision
+                    } else if let id = line.eventID {
+                        openEvent = model.event(id: id)
+                    }
+                } label: {
+                    row
                 }
-            } label: {
-                DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
+                .buttonStyle(.plain)
+            } else {
+                row
             }
-            .buttonStyle(.plain)
-            .allowsHitTesting(line.isActionable)
         }
+    }
+}
+
+extension DayPlan {
+    /// Someone is known for both the drop-off and the pick-up (by the table or by hand).
+    var bothLegsKnown: Bool {
+        Set(assignments.map(\.leg)).count == 2
     }
 }

@@ -222,6 +222,11 @@ struct RuleEditorView: View {
     private var delayPicker: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             SectionLabel(text: String(localized: "When to remind me"), systemImage: "clock")
+            if let saidWeekday, !chosenByHand {
+                Text(String(localized: "As said: \(saidWeekday.text). Pick below to change it."))
+                    .font(.detail)
+                    .foregroundStyle(Palette.textSecondary)
+            }
             Picker(String(localized: "Unit"), selection: Binding(
                 get: { unit },
                 set: { unit = $0; chosenByHand = true }
