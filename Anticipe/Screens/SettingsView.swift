@@ -1,8 +1,7 @@
 import SwiftUI
 import AnticipeEngine
 
-/// Temporary settings sheet, until the full Settings tab: change the shift calendar,
-/// set the remote place prefixes, and open the diagnostics.
+/// "Settings" tab (mockup v4: V4Reglages): calendars to watch, people, shifts, diagnostics.
 struct SettingsView: View {
     let model: AppModel
 
@@ -10,14 +9,59 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.remotePrefixes) private var remotePrefixes = ""
     @State private var calendars: [CalendarReader.CalendarInfo] = []
     @State private var shiftCounts: [String: Int] = [:]
-    @Environment(\.dismiss) private var dismiss
+    @State private var watched: Set<String> = []
+    @State private var partnerName = UserData.partnerName
+
+    /// Calendars grouped by account ("iCloud", a Gmail address), accounts sorted by name.
+    private var byAccount: [(account: String, calendars: [CalendarReader.CalendarInfo])] {
+        Dictionary(grouping: calendars, by: \.account)
+            .map { (account: $0.key, calendars: $0.value) }
+            .sorted { $0.account < $1.account }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xxl) {
+                    Text(String(localized: "Settings"))
+                        .font(.screenTitle)
+                        .foregroundStyle(Palette.text)
+
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        SectionLabel(text: String(localized: "Calendar holding the shifts"))
+                        SectionLabel(text: String(localized: "Calendars to watch"), systemImage: "calendar")
+                        ForEach(byAccount, id: \.account) { group in
+                            Text(group.account.isEmpty ? String(localized: "On this iPhone") : group.account)
+                                .font(.label)
+                                .foregroundStyle(Palette.textSecondary)
+                                .padding(.top, Spacing.s)
+                            ForEach(group.calendars) { calendar in
+                                CheckRow(
+                                    title: calendar.title,
+                                    detail: shiftCounts[calendar.id].map { String(localized: "\($0) shifts found") },
+                                    isOn: watched.isEmpty || watched.contains(calendar.id)
+                                ) {
+                                    toggle(calendar.id)
+                                }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        SectionLabel(text: String(localized: "Person working in shifts"), systemImage: "person")
+                        TextField(String(localized: "First name"), text: $partnerName)
+                            .font(.text)
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, Spacing.l)
+                            .frame(minHeight: Metrics.buttonHeight)
+                            .background(RoundedRectangle(cornerRadius: Radius.button).fill(Palette.surface))
+                            .onChange(of: partnerName) { _, name in
+                                UserData.partnerName = name.trimmingCharacters(in: .whitespaces)
+                                model.refresh()
+                            }
+                        Text(String(localized: "Calendar holding the shifts"))
+                            .font(.label)
+                            .foregroundStyle(Palette.textSecondary)
+                            .padding(.top, Spacing.s)
                         VStack(spacing: 0) {
                             ForEach(calendars) { calendar in
                                 SelectionRow(
@@ -27,9 +71,6 @@ struct SettingsView: View {
                                 ) {
                                     partnerCalendarID = calendar.id
                                     model.refresh()
-                                }
-                                if calendar != calendars.last {
-                                    Divider().overlay(Palette.separator)
                                 }
                             }
                         }
@@ -63,33 +104,43 @@ struct SettingsView: View {
                         )
                     }
                     .buttonStyle(.plain)
+
+                    Label(String(localized: "Everything stays on this phone. No account, no server."), systemImage: "lock")
+                        .font(.detail)
+                        .foregroundStyle(Palette.textSecondary)
                 }
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.xxl)
             }
             .background(Palette.background)
-            .navigationTitle(String(localized: "Settings"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done")) {
-                        reload()
-                        dismiss()
-                    }
-                }
-            }
             .onAppear(perform: load)
+            .onDisappear(perform: reload)
         }
     }
 
     private func load() {
         calendars = model.reader.calendars
         shiftCounts = model.shiftCounts()
+        watched = UserData.watchedCalendarIDs
     }
 
     private func reload() {
         model.refresh()
         shiftCounts = model.shiftCounts()
+    }
+
+    /// The first change from "all calendars" starts from all of them checked.
+    private func toggle(_ id: String) {
+        if watched.isEmpty { watched = Set(calendars.map(\.id)) }
+        if watched.contains(id) {
+            // Keep at least one: an empty choice would mean "all calendars".
+            guard watched.count > 1 else { return }
+            watched.remove(id)
+        } else {
+            watched.insert(id)
+        }
+        UserData.watchedCalendarIDs = watched
+        model.refresh()
     }
 }
 

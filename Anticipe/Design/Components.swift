@@ -27,7 +27,7 @@ extension Person {
     var label: String {
         switch self {
         case .me: String(localized: "You")
-        case .partner: String(localized: "Her")
+        case .partner: UserData.partnerName.isEmpty ? String(localized: "The other parent") : UserData.partnerName
         }
     }
 
@@ -355,5 +355,41 @@ struct StepScreen<Content: View, Actions: View>: View {
         .padding(.horizontal, Spacing.xl)
         .padding(.bottom, Spacing.l)
         .background(Palette.background)
+    }
+}
+
+/// A row with a check box, for a choice of several in a list.
+struct CheckRow: View {
+    let title: String
+    var detail: String?
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.m) {
+                RoundedRectangle(cornerRadius: Radius.badge)
+                    .strokeBorder(isOn ? Palette.me : Palette.textTertiary, lineWidth: 1.5)
+                    .background(RoundedRectangle(cornerRadius: Radius.badge).fill(isOn ? Palette.me : .clear))
+                    .overlay {
+                        if isOn {
+                            Image(systemName: "checkmark").font(.label).foregroundStyle(Palette.onMe)
+                        }
+                    }
+                    .frame(width: Metrics.checkbox, height: Metrics.checkbox)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(title).font(.text).foregroundStyle(Palette.text)
+                    if let detail {
+                        Text(detail).font(.detail).foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                Spacer(minLength: Spacing.s)
+            }
+            .padding(.vertical, Spacing.s)
+            .frame(minHeight: Metrics.buttonHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

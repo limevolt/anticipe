@@ -30,8 +30,8 @@ struct AnticipeApp: App {
                 onboardingDone = true
                 model.refresh()
             }
-        } else if let forecast = model.forecast {
-            TodayView(forecast: forecast, today: model.today, model: model)
+        } else if model.forecast != nil {
+            RootView(model: model)
         } else {
             Palette.background
                 .ignoresSafeArea()

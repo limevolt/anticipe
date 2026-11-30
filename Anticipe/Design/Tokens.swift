@@ -62,6 +62,8 @@ enum Metrics {
     static let iconSmall: CGFloat = 14
     static let iconMedium: CGFloat = 16
     static let iconLarge: CGFloat = 20
+    static let timeColumn: CGFloat = 48
+    static let checkbox: CGFloat = 26
 }
 
 extension Color {

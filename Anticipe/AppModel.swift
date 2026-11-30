@@ -9,6 +9,10 @@ final class AppModel {
     private(set) var access: CalendarReader.Access
     private(set) var today = LocalDate.today()
     private(set) var forecast: Forecast?
+    /// Events read, from a week ago to the end of the longest rule delay.
+    private(set) var events: [CalendarEvent] = []
+    /// Rules applied: shipped ones and the user's own.
+    private(set) var rules: [Rule] = []
 
     @ObservationIgnored let reader = CalendarReader()
     @ObservationIgnored private var observer: NSObjectProtocol?
@@ -39,20 +43,64 @@ final class AppModel {
             observer = reader.observeChanges { [weak self] in self?.refresh() }
         }
         let schedule = Preferences.scheduleSettings()
-        let rules = schedule.vocabulary.defaultRules
+        let rules = UserData.rules(vocabulary: schedule.vocabulary)
+        self.rules = rules
         let lookAhead = rules.flatMap(\.steps).map(\.offset.maxDays).max() ?? 0
         let events = reader.events(
             from: today.adding(days: -lookBack),
-            through: today.adding(days: days + lookAhead)
+            through: today.adding(days: days + lookAhead),
+            only: watchedCalendars(schedule)
         )
-        forecast = Planner(schedule: schedule, rules: rules).forecast(today: today, days: days, events: events)
+        self.events = events
+        let result = Planner(schedule: schedule, rules: rules).forecast(today: today, days: days, events: events)
+        let ignored = UserData.ignoredEventIDs
+        forecast = Forecast(
+            days: result.days,
+            overdue: result.overdue,
+            unsorted: result.unsorted.filter { !ignored.contains($0.id) }
+        )
+    }
+
+    /// The calendars the user watches, plus the one holding the shifts.
+    private func watchedCalendars(_ schedule: ScheduleSettings) -> Set<String> {
+        var watched = UserData.watchedCalendarIDs
+        if !watched.isEmpty, let shifts = schedule.partnerCalendar { watched.insert(shifts) }
+        return watched
+    }
+
+    /// Events of one day, all-day ones first, then by time.
+    func events(on date: LocalDate) -> [CalendarEvent] {
+        events.filter { $0.covers(date) }.sorted { a, b in
+            switch (a.startTime, b.startTime) {
+            case (nil, nil): a.title < b.title
+            case (nil, _): true
+            case (_, nil): false
+            case let (x?, y?): x < y
+            }
+        }
+    }
+
+    /// Tasks produced for one event.
+    func tasks(for event: CalendarEvent) -> [PlannedTask] {
+        guard let forecast else { return [] }
+        return (forecast.overdue + forecast.days.flatMap(\.tasks)).filter { $0.eventID == event.id }
+    }
+
+    func event(id: String) -> CalendarEvent? { events.first { $0.id == id } }
+
+    func rule(id: String) -> Rule? { rules.first { $0.id == id } }
+
+    /// "Nothing to prepare" for this event: it leaves the list to sort.
+    func ignore(_ event: CalendarEvent) {
+        UserData.ignoredEventIDs.insert(event.id)
+        refresh()
     }
 
     /// Events of the coming two weeks with how the engine reads each one (diagnostics screen).
     func diagnostics() -> [(raw: CalendarReader.RawEvent, reading: EventReading)] {
         let schedule = Preferences.scheduleSettings()
         let parser = ShiftParser(remotePrefixes: schedule.remotePrefixes)
-        let rules = schedule.vocabulary.defaultRules
+        let rules = self.rules
         return reader.rawEvents(from: today, through: today.adding(days: days)).map { raw in
             let reading: EventReading
             if parser.parse(raw.event.title) != nil {
