@@ -2010,6 +2010,66 @@
           }
         }
       }
+    },
+    "You drop off the little one": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu déposes le petit"
+          }
+        }
+      }
+    },
+    "You pick up the little one": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu récupères le petit"
+          }
+        }
+      }
+    },
+    "No daycare today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de crèche aujourd'hui"
+          }
+        }
+      }
+    },
+    "Nobody drops off or picks up. Who looks after the little one?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personne ne dépose ni ne récupère. Qui garde le petit ?"
+          }
+        }
+      }
+    },
+    "No daycare today.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de crèche aujourd'hui."
+          }
+        }
+      }
+    },
+    "Nothing to prepare today.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à préparer aujourd'hui."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

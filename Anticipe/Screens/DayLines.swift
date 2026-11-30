@@ -52,20 +52,32 @@ extension AppModel {
 
         if let plan = agenda?.plan {
             for a in plan.assignments {
-                let title = a.leg == .dropOff
-                    ? String(localized: "\(a.person.label) drops off the little one")
-                    : String(localized: "\(a.person.label) picks up the little one")
+                let title = switch (a.person, a.leg) {
+                case (.me, .dropOff): String(localized: "You drop off the little one")
+                case (.me, .pickUp): String(localized: "You pick up the little one")
+                case (.partner, .dropOff): String(localized: "\(a.person.label) drops off the little one")
+                case (.partner, .pickUp): String(localized: "\(a.person.label) picks up the little one")
+                }
                 lines.append(DayLine(
                     id: "assignment-\(a.missionID)-\(a.leg.rawValue)",
                     time: a.usual,
                     title: title,
-                    detail: shiftCause.map { String(localized: "Because \($0)") } ?? a.missionName,
+                    detail: shiftCause ?? a.missionName,
                     kind: .deduced,
                     person: a.person
                 ))
             }
             for (index, note) in plan.notes.enumerated() {
                 if let line = NoteText.line(note, cause: shiftCause, id: "note-\(index)") { lines.append(line) }
+            }
+            for mission in plan.cancelledMissions {
+                lines.append(DayLine(
+                    id: "cancelled-\(mission)",
+                    time: nil,
+                    title: String(localized: "No daycare today"),
+                    detail: String(localized: "Nobody drops off or picks up. Who looks after the little one?"),
+                    kind: .deduced
+                ))
             }
             if plan.missingShift {
                 lines.append(DayLine(
@@ -110,10 +122,15 @@ extension AppModel {
         if let plan = agenda?.plan, plan.isAloneEvening {
             parts.append(String(localized: "You are alone with the little one tonight."))
         }
+        if let plan = agenda?.plan, !plan.cancelledMissions.isEmpty {
+            parts.append(String(localized: "No daycare today."))
+        }
+        let eventCount = agenda.map { events(on: $0.plan.date).count } ?? 0
         switch openTasks {
-        case 0 where parts.isEmpty && (agenda.map { events(on: $0.plan.date).isEmpty } ?? true):
+        case 0 where parts.isEmpty && eventCount == 0:
             parts.append(String(localized: "Nothing planned today. Nothing to prepare."))
-        case 0: break
+        case 0:
+            parts.append(String(localized: "Nothing to prepare today."))
         case 1: parts.append(String(localized: "1 thing to do."))
         default: parts.append(String(localized: "\(openTasks) things to do."))
         }
@@ -167,7 +184,7 @@ enum NoteText {
                            detail: String(localized: "After dropping off the little one"), kind: .deduced, person: .me)
         case let .beHome(by):
             return DayLine(id: id, time: by, title: String(localized: "Be home"),
-                           detail: cause.map { String(localized: "Because \($0)") }, kind: .deduced, person: .me)
+                           detail: cause, kind: .deduced, person: .me)
         case let .aloneEvening(from):
             return DayLine(id: id, time: from, title: String(localized: "You are alone with the little one"),
                            detail: cause, kind: .evening, person: .me)

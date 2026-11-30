@@ -82,7 +82,12 @@ public struct ShiftParser: Sendable {
         // The rest must be exactly "start-end". Start again from the text to keep the dash,
         // dropping only a prefix recognized at the start ("18-8 FAR" is not a shift).
         var tokens = TextNormalizer.fold(title).split(separator: " ", omittingEmptySubsequences: true)
-        if isRemote, !tokens.isEmpty { tokens.removeFirst() }
+        if isRemote, !tokens.isEmpty {
+            tokens.removeFirst()
+        } else if tokens.count > 1, Self.isPlaceCode(title) {
+            // A workplace code in capitals before the hours ("MLE 10-18"): a shift at a usual place.
+            tokens.removeFirst()
+        }
         let compact = tokens.joined()
         let parts = compact.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 2,
@@ -91,6 +96,12 @@ public struct ShiftParser: Sendable {
               start != end
         else { return nil }
         return Shift(kind: .work(start: start, end: end), isRemote: isRemote)
+    }
+
+    /// The title starts with a short code in capital letters ("WAR", "MLE"), as written for a workplace.
+    static func isPlaceCode(_ title: String) -> Bool {
+        guard let first = title.split(separator: " ").first else { return false }
+        return (2...5).contains(first.count) && first.allSatisfy { $0.isLetter && $0.isUppercase }
     }
 
     /// "8", "08", "8h", "8h30", "8:30" → time. Nothing else is accepted.
