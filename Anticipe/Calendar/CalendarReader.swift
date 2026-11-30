@@ -32,6 +32,9 @@ final class CalendarReader {
 
     private let store = EKEventStore()
 
+    /// For Apple's event sheet only.
+    var eventStore: EKEventStore { store }
+
     var access: Access {
         switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess: .granted
@@ -60,13 +63,44 @@ final class CalendarReader {
     }
 
     /// Events of all calendars between two days (inclusive), converted to the engine's local days.
-    func events(from first: LocalDate, through last: LocalDate, calendar: Calendar = .current) -> [CalendarEvent] {
+    /// - Parameter only: calendar identifiers to read; empty reads them all.
+    func events(
+        from first: LocalDate,
+        through last: LocalDate,
+        only: Set<String> = [],
+        calendar: Calendar = .current
+    ) -> [CalendarEvent] {
         guard access == .granted,
               let start = calendar.date(from: first.components),
               let end = calendar.date(from: last.adding(days: 1).components)
         else { return [] }
-        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        let chosen = only.isEmpty ? nil : store.calendars(for: .event).filter { only.contains($0.calendarIdentifier) }
+        if let chosen, chosen.isEmpty { return [] }
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: chosen)
         return store.events(matching: predicate).map { Self.convert($0, calendar: calendar) }
+    }
+
+    /// The Calendar's own event behind an engine event, to show Apple's event sheet.
+    func ekEvent(for event: CalendarEvent) -> EKEvent? {
+        guard access == .granted else { return nil }
+        let identifier = String(event.id.split(separator: "@").first ?? "")
+        guard let first = store.event(withIdentifier: identifier) else { return nil }
+        // A recurring event: find the occurrence on the event's day.
+        guard first.hasRecurrenceRules,
+              let day = Calendar.current.date(from: event.start.components),
+              let next = Calendar.current.date(byAdding: .day, value: 1, to: day)
+        else { return first }
+        let predicate = store.predicateForEvents(withStart: day, end: next, calendars: [first.calendar])
+        return store.events(matching: predicate).first { $0.eventIdentifier == identifier } ?? first
+    }
+
+    /// Calendar title for an identifier, to say where an event comes from.
+    func calendarTitle(_ identifier: String?) -> String? {
+        guard let identifier, access == .granted else { return nil }
+        return store.calendar(withIdentifier: identifier).map { cal in
+            let account = cal.source?.title ?? ""
+            return account.isEmpty ? cal.title : "\(cal.title) (\(account))"
+        }
     }
 
     /// Every event between two days with what the Calendar knows about it (diagnostics only).

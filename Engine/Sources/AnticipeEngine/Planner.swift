@@ -11,6 +11,12 @@ public struct Forecast: Hashable, Sendable {
     public let overdue: [PlannedTask]
     /// Events no rule covers: to sort.
     public let unsorted: [CalendarEvent]
+
+    public init(days: [DayAgenda], overdue: [PlannedTask], unsorted: [CalendarEvent]) {
+        self.days = days
+        self.overdue = overdue
+        self.unsorted = unsorted
+    }
 }
 
 /// Engine entry point: reads the coming days and combines shifts and rules.

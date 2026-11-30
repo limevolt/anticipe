@@ -840,6 +840,1016 @@
           }
         }
       }
+    },
+    " (far away)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (loin)"
+          }
+        }
+      }
+    },
+    " or ": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " ou "
+          }
+        }
+      }
+    },
+    ", it's critical": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", c'est critique"
+          }
+        }
+      }
+    },
+    ", it's urgent": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", c'est urgent"
+          }
+        }
+      }
+    },
+    "1 thing to do.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 chose à faire."
+          }
+        }
+      }
+    },
+    "1 thing to prepare these two weeks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 chose à préparer ces deux semaines."
+          }
+        }
+      }
+    },
+    "Add a rule": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une règle"
+          }
+        }
+      }
+    },
+    "Add something to prepare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une chose à préparer"
+          }
+        }
+      }
+    },
+    "After dropping off the little one": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après avoir déposé le petit"
+          }
+        }
+      }
+    },
+    "All sorted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est trié."
+          }
+        }
+      }
+    },
+    "Anything to prepare?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelque chose à préparer ?"
+          }
+        }
+      }
+    },
+    "Anything to prepare? And %lld more": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelque chose à préparer ? Et %lld autre(s)"
+          }
+        }
+      }
+    },
+    "Be home": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Être à la maison"
+          }
+        }
+      }
+    },
+    "Because %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parce que %@"
+          }
+        }
+      }
+    },
+    "Calendars to watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendriers à surveiller"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
+    "Days": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jours"
+          }
+        }
+      }
+    },
+    "Delete this rule": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette règle"
+          }
+        }
+      }
+    },
+    "Everything stays on this phone. No account, no server.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout reste sur ce téléphone. Aucun compte, aucun serveur."
+          }
+        }
+      }
+    },
+    "First name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prénom"
+          }
+        }
+      }
+    },
+    "For example: \"When I see Samira, remind me to tidy the house the day before.\"": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par exemple : « Quand je vois Samira, rappelle-moi de ranger la maison la veille. »"
+          }
+        }
+      }
+    },
+    "For the usual pick-up time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour l'heure habituelle de récupération"
+          }
+        }
+      }
+    },
+    "For: %@ · %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour : %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "I still need the word to watch for and what to do.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il me manque le mot à surveiller et ce qu'il faut faire."
+          }
+        }
+      }
+    },
+    "I will show you new events as soon as they arrive.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je te montre les nouveaux événements dès qu'ils arrivent."
+          }
+        }
+      }
+    },
+    "Insistence": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insistance"
+          }
+        }
+      }
+    },
+    "Late": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En retard"
+          }
+        }
+      }
+    },
+    "Mark as done: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer comme fait : %@"
+          }
+        }
+      }
+    },
+    "Months": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mois"
+          }
+        }
+      }
+    },
+    "My rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes règles"
+          }
+        }
+      }
+    },
+    "Next times": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochaines fois"
+          }
+        }
+      }
+    },
+    "No matching event in the coming weeks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun événement concerné dans les semaines qui viennent."
+          }
+        }
+      }
+    },
+    "No shift found that day: who drops off and picks up is not known.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun poste trouvé ce jour-là : on ne sait pas qui dépose et qui récupère."
+          }
+        }
+      }
+    },
+    "Not done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas fait"
+          }
+        }
+      }
+    },
+    "Nothing planned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de prévu"
+          }
+        }
+      }
+    },
+    "Nothing planned today. Nothing to prepare.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de prévu aujourd'hui. Rien à préparer."
+          }
+        }
+      }
+    },
+    "Nothing planned.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de prévu."
+          }
+        }
+      }
+    },
+    "Nothing to prepare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à préparer"
+          }
+        }
+      }
+    },
+    "Nothing to prepare for this event.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à préparer pour cet événement."
+          }
+        }
+      }
+    },
+    "Nothing to prepare these two weeks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à préparer ces deux semaines."
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activée"
+          }
+        }
+      }
+    },
+    "On this iPhone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet iPhone"
+          }
+        }
+      }
+    },
+    "Person working in shifts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personne qui travaille par postes"
+          }
+        }
+      }
+    },
+    "Ready-made rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles fournies"
+          }
+        }
+      }
+    },
+    "Remind me to": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rappelle-moi de"
+          }
+        }
+      }
+    },
+    "Reminder %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rappel %@"
+          }
+        }
+      }
+    },
+    "Rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles"
+          }
+        }
+      }
+    },
+    "Same day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le jour même"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        }
+      }
+    },
+    "Say or type the rule": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dis ou écris la règle"
+          }
+        }
+      }
+    },
+    "See in Calendar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir dans Calendrier"
+          }
+        }
+      }
+    },
+    "Tap the microphone on the keyboard to dictate.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche le micro du clavier pour dicter."
+          }
+        }
+      }
+    },
+    "The other parent": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'autre parent"
+          }
+        }
+      }
+    },
+    "To do %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire %@"
+          }
+        }
+      }
+    },
+    "To do now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire maintenant"
+          }
+        }
+      }
+    },
+    "To pick up the little one in time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour récupérer le petit à temps"
+          }
+        }
+      }
+    },
+    "To prepare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À préparer"
+          }
+        }
+      }
+    },
+    "To prepare for later": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À préparer pour plus tard"
+          }
+        }
+      }
+    },
+    "To sort · %lld left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À trier · encore %lld"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demain"
+          }
+        }
+      }
+    },
+    "Unit": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unité"
+          }
+        }
+      }
+    },
+    "Upcoming": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À venir"
+          }
+        }
+      }
+    },
+    "Weeks": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semaines"
+          }
+        }
+      }
+    },
+    "What I understood": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que j'ai compris"
+          }
+        }
+      }
+    },
+    "What I watch for you": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que je surveille pour toi"
+          }
+        }
+      }
+    },
+    "When I see": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand je vois"
+          }
+        }
+      }
+    },
+    "When I see %@, remind me to ": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand je vois %@, rappelle-moi de "
+          }
+        }
+      }
+    },
+    "When I see %@, remind me to %@ %@%@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand je vois %1$@, rappelle-moi de %2$@ %3$@%4$@."
+          }
+        }
+      }
+    },
+    "When I see …, remind me to … the day before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand je vois …, rappelle-moi de … la veille"
+          }
+        }
+      }
+    },
+    "When to remind me": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand me prévenir"
+          }
+        }
+      }
+    },
+    "Where these reminders come from": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D'où viennent ces rappels"
+          }
+        }
+      }
+    },
+    "Yes, remind me…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oui, rappelle-moi…"
+          }
+        }
+      }
+    },
+    "You are alone with the little one": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu es seul avec le petit"
+          }
+        }
+      }
+    },
+    "You are alone with the little one tonight.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu es seul avec le petit ce soir."
+          }
+        }
+      }
+    },
+    "You arrive later at work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu arrives plus tard au boulot"
+          }
+        }
+      }
+    },
+    "You have the little one all day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu as le petit toute la journée"
+          }
+        }
+      }
+    },
+    "You leave work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu pars du boulot"
+          }
+        }
+      }
+    },
+    "Your day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta journée"
+          }
+        }
+      }
+    },
+    "%@ leaves early for a shift far away": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ part tôt pour un poste éloigné"
+          }
+        }
+      }
+    },
+    "%@ drops off the little one": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dépose le petit"
+          }
+        }
+      }
+    },
+    "%@ picks up the little one": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ récupère le petit"
+          }
+        }
+      }
+    },
+    "%lld weeks before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld semaines avant"
+          }
+        }
+      }
+    },
+    "%lld days before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jours avant"
+          }
+        }
+      }
+    },
+    "%lld months before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mois avant"
+          }
+        }
+      }
+    },
+    "%@ is off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est en congé"
+          }
+        }
+      }
+    },
+    "%@ is off today.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est en congé aujourd'hui."
+          }
+        }
+      }
+    },
+    "%@ is recovering after a night": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ récupère après une nuit"
+          }
+        }
+      }
+    },
+    "%@ is recovering today.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est en récup aujourd'hui."
+          }
+        }
+      }
+    },
+    "%@ works %@ to %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ travaille de %2$@ à %3$@."
+          }
+        }
+      }
+    },
+    "%@ works %@ to %@%@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ travaille de %2$@ à %3$@%4$@"
+          }
+        }
+      }
+    },
+    "%@ works nights tonight.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est de nuit ce soir."
+          }
+        }
+      }
+    },
+    "%@ works nights, %@ to %@%@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ est de nuit, de %2$@ à %3$@%4$@"
+          }
+        }
+      }
+    },
+    "%lld things to prepare these two weeks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld choses à préparer ces deux semaines."
+          }
+        }
+      }
+    },
+    "%lld things to do.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld choses à faire."
+          }
+        }
+      }
+    },
+    "all day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toute la journée"
+          }
+        }
+      }
+    },
+    "the %@ before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le %@ avant"
+          }
+        }
+      }
+    },
+    "the day before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la veille"
+          }
+        }
+      }
+    },
+    "the same day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le jour même"
+          }
+        }
+      }
+    },
+    "today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aujourd'hui"
+          }
+        }
+      }
+    },
+    "tomorrow": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "demain"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,0 +1,88 @@
+import Foundation
+import AnticipeEngine
+
+/// The user's own rules, the shipped rules they turned off, the events they sorted as
+/// "nothing to prepare", and the calendars they watch. Kept in this iPhone's local defaults only.
+enum UserData {
+    private static var defaults: UserDefaults { .standard }
+    private static let rulesKey = "userRules"
+    private static let disabledKey = "disabledRuleIDs"
+    private static let ignoredKey = "ignoredEventIDs"
+    private static let watchedKey = "watchedCalendarIDs"
+    private static let partnerNameKey = "partnerName"
+
+    // MARK: Rules
+
+    static var userRules: [Rule] {
+        get {
+            guard let data = defaults.data(forKey: rulesKey) else { return [] }
+            return (try? JSONDecoder().decode([Rule].self, from: data)) ?? []
+        }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: rulesKey)
+        }
+    }
+
+    static var disabledRuleIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: disabledKey) ?? []) }
+        set { defaults.set(Array(newValue), forKey: disabledKey) }
+    }
+
+    /// Shipped rules (minus those turned off) followed by the user's own.
+    static func rules(vocabulary: Vocabulary) -> [Rule] {
+        let disabled = disabledRuleIDs
+        let shipped = vocabulary.defaultRules.map { rule -> Rule in
+            var rule = rule
+            if disabled.contains(rule.id) { rule.isEnabled = false }
+            return rule
+        }
+        return shipped + userRules
+    }
+
+    static func save(_ rule: Rule) {
+        var rules = userRules
+        if let index = rules.firstIndex(where: { $0.id == rule.id }) {
+            rules[index] = rule
+        } else {
+            rules.append(rule)
+        }
+        userRules = rules
+    }
+
+    static func delete(ruleID: String) {
+        userRules.removeAll { $0.id == ruleID }
+    }
+
+    static func setEnabled(_ enabled: Bool, ruleID: String) {
+        if let index = userRules.firstIndex(where: { $0.id == ruleID }) {
+            var rules = userRules
+            rules[index].isEnabled = enabled
+            userRules = rules
+        } else if enabled {
+            disabledRuleIDs.remove(ruleID)
+        } else {
+            disabledRuleIDs.insert(ruleID)
+        }
+    }
+
+    // MARK: Sorting
+
+    static var ignoredEventIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: ignoredKey) ?? []) }
+        set { defaults.set(Array(newValue), forKey: ignoredKey) }
+    }
+
+    // MARK: Calendars and people
+
+    /// Calendars to read. Empty means all of them (builds made before this setting existed).
+    static var watchedCalendarIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: watchedKey) ?? []) }
+        set { defaults.set(Array(newValue), forKey: watchedKey) }
+    }
+
+    /// First name of the person whose shifts are read. Empty: a neutral word is shown.
+    static var partnerName: String {
+        get { defaults.string(forKey: partnerNameKey) ?? "" }
+        set { defaults.set(newValue, forKey: partnerNameKey) }
+    }
+}

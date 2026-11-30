@@ -1,0 +1,25 @@
+import SwiftUI
+
+/// The four tabs of mockup v4: Today, Upcoming, Rules, Settings.
+struct RootView: View {
+    let model: AppModel
+
+    var body: some View {
+        TabView {
+            Tab(String(localized: "Today"), systemImage: "sun.max") {
+                TodayView(model: model)
+            }
+            Tab(String(localized: "Upcoming"), systemImage: "calendar") {
+                UpcomingView(model: model)
+            }
+            .badge(model.forecast?.unsorted.count ?? 0)
+            Tab(String(localized: "Rules"), systemImage: "checklist") {
+                RulesView(model: model)
+            }
+            Tab(String(localized: "Settings"), systemImage: "gearshape") {
+                SettingsView(model: model)
+            }
+        }
+        .tint(Palette.me)
+    }
+}

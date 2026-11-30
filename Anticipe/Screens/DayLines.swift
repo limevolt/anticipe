@@ -1,0 +1,210 @@
+import SwiftUI
+import AnticipeEngine
+
+/// One line of a day: an event from the calendar, something worked out from the shifts, or a task.
+/// Every deduction carries its cause, every task the event it serves.
+struct DayLine: Identifiable {
+    enum Kind { case event, deduced, task, evening }
+
+    let id: String
+    let time: TimeOfDay?
+    let title: String
+    let detail: String?
+    let kind: Kind
+    var level: AlertLevel = .normal
+    var person: Person?
+    var eventID: String?
+    var taskID: String?
+
+    var timeText: String { time?.description ?? "" }
+
+    var systemImage: String {
+        switch kind {
+        case .event: "calendar"
+        case .deduced: "link"
+        case .task: "checkmark.circle"
+        case .evening: "moon"
+        }
+    }
+}
+
+extension AppModel {
+    /// Everything that happens on a day, in time order (all-day lines first).
+    func lines(on date: LocalDate, agenda: DayAgenda?) -> [DayLine] {
+        var lines: [DayLine] = []
+        let shiftCause = agenda?.plan.shift.map { ShiftText.sentence($0) }
+
+        for event in events(on: date) {
+            let isShift = agenda?.plan.consumedEventIDs.contains(event.id) ?? false
+            lines.append(DayLine(
+                id: "event-\(event.id)",
+                time: event.start == date ? event.startTime : nil,
+                title: event.title,
+                detail: isShift ? shiftCause : reader.calendarTitle(event.calendar),
+                kind: .event,
+                eventID: event.id
+            ))
+        }
+
+        if let plan = agenda?.plan {
+            for a in plan.assignments {
+                let title = a.leg == .dropOff
+                    ? String(localized: "\(a.person.label) drops off the little one")
+                    : String(localized: "\(a.person.label) picks up the little one")
+                lines.append(DayLine(
+                    id: "assignment-\(a.missionID)-\(a.leg.rawValue)",
+                    time: a.usual,
+                    title: title,
+                    detail: shiftCause.map { String(localized: "Because \($0)") } ?? a.missionName,
+                    kind: .deduced,
+                    person: a.person
+                ))
+            }
+            for (index, note) in plan.notes.enumerated() {
+                if let line = NoteText.line(note, cause: shiftCause, id: "note-\(index)") { lines.append(line) }
+            }
+            if plan.missingShift {
+                lines.append(DayLine(
+                    id: "missing-shift",
+                    time: nil,
+                    title: String(localized: "Unknown shift"),
+                    detail: String(localized: "No shift found that day: who drops off and picks up is not known."),
+                    kind: .deduced
+                ))
+            }
+        }
+
+        for task in agenda?.tasks ?? [] {
+            lines.append(DayLine(
+                id: "task-\(task.id)",
+                time: nil,
+                title: task.action,
+                detail: String(localized: "For: \(task.eventTitle) · \(DateText.compact(task.eventDate))"),
+                kind: .task,
+                level: task.level,
+                eventID: task.eventID,
+                taskID: task.id
+            ))
+        }
+
+        return lines.sorted { a, b in
+            switch (a.time, b.time) {
+            case (nil, nil): false
+            case (nil, _): true
+            case (_, nil): false
+            case let (x?, y?): x < y
+            }
+        }
+    }
+
+    /// One sentence on top of a day, read aloud in a few seconds.
+    func summary(of agenda: DayAgenda?, openTasks: Int) -> String {
+        var parts: [String] = []
+        if let shift = agenda?.plan.shift {
+            parts.append(ShiftText.headline(shift))
+        }
+        if let plan = agenda?.plan, plan.isAloneEvening {
+            parts.append(String(localized: "You are alone with the little one tonight."))
+        }
+        switch openTasks {
+        case 0 where parts.isEmpty && (agenda.map { events(on: $0.plan.date).isEmpty } ?? true):
+            parts.append(String(localized: "Nothing planned today. Nothing to prepare."))
+        case 0: break
+        case 1: parts.append(String(localized: "1 thing to do."))
+        default: parts.append(String(localized: "\(openTasks) things to do."))
+        }
+        return parts.joined(separator: " ")
+    }
+}
+
+/// Words for a shift: "Léa works nights (18:00-8:00)".
+enum ShiftText {
+    static func sentence(_ shift: Shift) -> String {
+        let name = Person.partner.label
+        let place = shift.isRemote ? String(localized: " (far away)") : ""
+        switch shift.kind {
+        case let .work(start, end) where shift.isNight:
+            return String(localized: "\(name) works nights, \(start.description) to \(end.description)\(place)")
+        case let .work(start, end):
+            return String(localized: "\(name) works \(start.description) to \(end.description)\(place)")
+        case .recovery:
+            return String(localized: "\(name) is recovering after a night")
+        case .dayOff:
+            return String(localized: "\(name) is off")
+        }
+    }
+
+    static func headline(_ shift: Shift) -> String {
+        let name = Person.partner.label
+        switch shift.kind {
+        case .work where shift.isNight: return String(localized: "\(name) works nights tonight.")
+        case let .work(start, end): return String(localized: "\(name) works \(start.description) to \(end.description).")
+        case .recovery: return String(localized: "\(name) is recovering today.")
+        case .dayOff: return String(localized: "\(name) is off today.")
+        }
+    }
+}
+
+/// Lines for what a day changes for you (leave work, alone in the evening…).
+enum NoteText {
+    static func line(_ note: DayNote, cause: String?, id: String) -> DayLine? {
+        switch note {
+        case let .leaveWork(at, reason):
+            let why = reason == .partnerLeavesRemote
+                ? String(localized: "\(Person.partner.label) leaves early for a shift far away")
+                : String(localized: "To pick up the little one in time")
+            return DayLine(id: id, time: at, title: String(localized: "You leave work"), detail: why,
+                           kind: .deduced, level: .alarm, person: .me)
+        case let .leaveWorkUsually(at):
+            return DayLine(id: id, time: at, title: String(localized: "You leave work"),
+                           detail: String(localized: "For the usual pick-up time"), kind: .deduced, person: .me)
+        case let .arriveLate(after):
+            return DayLine(id: id, time: after, title: String(localized: "You arrive later at work"),
+                           detail: String(localized: "After dropping off the little one"), kind: .deduced, person: .me)
+        case let .beHome(by):
+            return DayLine(id: id, time: by, title: String(localized: "Be home"),
+                           detail: cause.map { String(localized: "Because \($0)") }, kind: .deduced, person: .me)
+        case let .aloneEvening(from):
+            return DayLine(id: id, time: from, title: String(localized: "You are alone with the little one"),
+                           detail: cause, kind: .evening, person: .me)
+        case .youHaveTheChild:
+            return DayLine(id: id, time: nil, title: String(localized: "You have the little one all day"),
+                           detail: cause, kind: .deduced, person: .me)
+        }
+    }
+}
+
+/// One timeline row: time, symbol, title, cause or event, optional level badge.
+struct DayLineRow: View {
+    let line: DayLine
+    var done = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            Text(line.timeText)
+                .font(.detail)
+                .monospacedDigit()
+                .foregroundStyle(Palette.textSecondary)
+                .frame(width: Metrics.timeColumn, alignment: .leading)
+            Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
+                .foregroundStyle(Palette.textSecondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(line.title)
+                    .font(.text)
+                    .foregroundStyle(done ? Palette.textSecondary : Palette.text)
+                    .strikethrough(done)
+                if let detail = line.detail {
+                    Text(detail).font(.detail).foregroundStyle(Palette.textSecondary)
+                }
+            }
+            Spacer(minLength: Spacing.s)
+            LevelBadge(level: line.level)
+        }
+        .padding(.vertical, Spacing.s)
+        .frame(minHeight: Metrics.buttonHeight)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}

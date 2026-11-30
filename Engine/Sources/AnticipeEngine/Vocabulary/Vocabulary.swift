@@ -3,6 +3,9 @@
 /// The engine itself is language-agnostic: everything language-specific lives in a `Vocabulary`.
 /// All entries are written in folded form (lowercase, no accents), see `TextNormalizer.fold`.
 public struct Vocabulary: Sendable {
+    /// Unit value in `delayUnits` meaning calendar months ("2 months before").
+    public static let monthUnit = 30
+
     // MARK: Shifts
 
     /// Single-word titles for a recovery day.
