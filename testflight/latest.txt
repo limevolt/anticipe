@@ -1,5 +1,5 @@
-commit: 99bd645e42185b1a694a2588a250f580e79248c8
-TestFlight build: 7
+commit: de1c4c9010a1a1c73adf694c4ee8b3fd76a899c0
+TestFlight build: 8
 archive: success
 upload: success
 
@@ -12,7 +12,7 @@ Profile ready: Anticipe TestFlight com.limevolt.anticipe
 
 ===== UPLOAD =====
 ** EXPORT SUCCEEDED **
-2026-11-30 10:04:11.708 xcodebuild[2714:11971] Progress 100%: Uploaded package is processing.
-2026-11-30 10:04:11.711 xcodebuild[2714:11971] Progress 100%: Upload succeeded.
+2026-11-30 10:26:25.080 xcodebuild[2497:11017] Progress 100%: Uploaded package is processing.
+2026-11-30 10:26:25.085 xcodebuild[2497:11017] Progress 100%: Upload succeeded.
 Uploaded Anticipe
 warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
