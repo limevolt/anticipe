@@ -16,7 +16,11 @@ struct DayLine: Identifiable {
     var eventID: String?
     var taskID: String?
 
-    var timeText: String { time?.description ?? "" }
+    /// The time, or a word when there is none: all-day events, tasks of the day.
+    var timeText: String {
+        if let time { return time.description }
+        return kind == .task ? String(localized: "To do") : String(localized: "All day")
+    }
 
     var systemImage: String {
         switch kind {
