@@ -21,5 +21,9 @@ struct RootView: View {
             }
         }
         .tint(Palette.me)
+        // A tap on a notification opens the event it is about.
+        .sheet(item: Binding(get: { model.openedEvent }, set: { model.openedEvent = $0 })) { event in
+            EventDetailView(model: model, event: event)
+        }
     }
 }

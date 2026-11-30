@@ -118,6 +118,9 @@ struct RuleEditorView: View {
     @State private var chosenByHand = false
     /// A delay said in the sentence that the picker cannot show ("the Monday before"): kept as is.
     @State private var saidWeekday: Offset?
+    /// Insistence chosen by hand; it follows the sentence ("urgent") until the user touches it.
+    @State private var level: AlertLevel = .normal
+    @State private var levelByHand = false
 
     private var parsed: RuleDraft { RuleParser.parse(sentence, vocabulary: Preferences.scheduleSettings().vocabulary) }
 
@@ -125,6 +128,7 @@ struct RuleEditorView: View {
     private var draft: RuleDraft {
         var draft = parsed
         draft.offset = offset
+        if levelByHand { draft.level = level }
         return draft
     }
 
@@ -186,6 +190,7 @@ struct RuleEditorView: View {
                             .foregroundStyle(Palette.textSecondary)
                     }
                     delayPicker
+                    levelPicker
                     understood
                     preview
                 }
@@ -240,6 +245,33 @@ struct RuleEditorView: View {
                 }
                 .frame(minHeight: Metrics.buttonHeight)
             }
+            Text(reminderTime)
+                .font(.detail)
+                .foregroundStyle(Palette.textSecondary)
+        }
+    }
+
+    /// At what time the notification comes, as the reminder planner does it.
+    private var reminderTime: String {
+        let settings = ReminderSettings()
+        return offset == .daysBefore(0)
+            ? String(localized: "Notification at \(settings.sameDayTime.description), or an hour before an early event.")
+            : String(localized: "Notification at \(settings.taskTime.description), and the evening recap at \(settings.briefTime.description).")
+    }
+
+    private var levelPicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            SectionLabel(text: String(localized: "Insistence"), systemImage: "bell")
+            Picker(String(localized: "Insistence"), selection: Binding(
+                get: { draft.level },
+                set: { level = $0; levelByHand = true }
+            )) {
+                ForEach(AlertLevel.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Text(draft.level.ruleExplanation)
+                .font(.detail)
+                .foregroundStyle(Palette.textSecondary)
         }
     }
 
@@ -248,7 +280,6 @@ struct RuleEditorView: View {
             SectionLabel(text: String(localized: "What I understood"), systemImage: "checkmark.circle")
             ListRow(title: String(localized: "When I see"), trailing: draft.keywords.isEmpty ? "—" : draft.keywords.joined(separator: ", "))
             ListRow(title: String(localized: "Remind me to"), trailing: draft.action ?? "—")
-            ListRow(title: String(localized: "Insistence"), trailing: draft.level.label)
             if !draft.isComplete {
                 Text(String(localized: "I still need the word to watch for and what to do."))
                     .font(.detail)
@@ -296,5 +327,16 @@ struct RuleEditorView: View {
         UserData.save(rule)
         model.refresh()
         dismiss()
+    }
+}
+
+extension AlertLevel {
+    /// What the level does, under the insistence picker.
+    var ruleExplanation: String {
+        switch self {
+        case .normal: String(localized: "Normal: one notification, then once more the next day if not done.")
+        case .urgent: String(localized: "Urgent: comes back every 10 minutes until \"Done\", 6 times at most.")
+        case .alarm: String(localized: "Alarm: for now like Urgent. Ringing in silent mode comes next.")
+        }
     }
 }

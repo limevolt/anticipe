@@ -52,6 +52,11 @@ targets:
           - Outfit-Regular.ttf
           - Outfit-Medium.ttf
           - Outfit-SemiBold.ttf
+        # Re-reads the calendar now and then while closed, so notifications follow changes.
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.limevolt.anticipe.refresh
         # Translated in Anticipe/Resources/InfoPlist.xcstrings.
         NSCalendarsFullAccessUsageDescription: Anticipe reads your calendar on this phone to tell you what to prepare. Nothing leaves the iPhone.
     settings:

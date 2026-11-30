@@ -10,7 +10,6 @@ struct EventDetailView: View {
     let model: AppModel
     let event: CalendarEvent
     @Query private var completed: [CompletedTask]
-    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var showsCalendarEvent = false
     @State private var editingRule = false
@@ -117,11 +116,7 @@ struct EventDetailView: View {
                 let isDone = done.contains(task.id)
                 HStack(alignment: .top, spacing: Spacing.m) {
                     Button {
-                        if isDone {
-                            completed.filter { $0.taskID == task.id }.forEach(context.delete)
-                        } else {
-                            context.insert(CompletedTask(taskID: task.id))
-                        }
+                        model.setDone(!isDone, taskID: task.id)
                     } label: {
                         Image(systemName: isDone ? "checkmark.square.fill" : "square")
                             .foregroundStyle(isDone ? Palette.me : Palette.textTertiary)
