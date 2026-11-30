@@ -47,6 +47,7 @@ extension Offset {
         case let .daysBefore(n) where n % 7 == 0: String(localized: "\(n / 7) weeks before")
         case let .daysBefore(n): String(localized: "\(n) days before")
         case let .weekdayBefore(day): String(localized: "the \(DateText.weekday(LocalDate.next(day)).lowercased()) before")
+        case let .monthsBefore(n): String(localized: "\(n) months before")
         }
     }
 }

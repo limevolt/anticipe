@@ -115,8 +115,53 @@ struct RuleEditorView: View {
     var editing: Rule?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
+    /// Delay chosen by hand; it follows the sentence until the user touches it.
+    @State private var unit: DelayUnit = .days
+    @State private var amount = 1
+    @State private var chosenByHand = false
 
-    private var draft: RuleDraft { RuleParser.parse(sentence, vocabulary: Preferences.scheduleSettings().vocabulary) }
+    private var parsed: RuleDraft { RuleParser.parse(sentence, vocabulary: Preferences.scheduleSettings().vocabulary) }
+
+    /// The sentence as understood, with the delay picked below.
+    private var draft: RuleDraft {
+        var draft = parsed
+        draft.offset = offset
+        return draft
+    }
+
+    private var offset: Offset {
+        switch unit {
+        case .sameDay: .daysBefore(0)
+        case .days: .daysBefore(amount)
+        case .weeks: .daysBefore(amount * 7)
+        case .months: .monthsBefore(amount)
+        }
+    }
+
+    enum DelayUnit: CaseIterable, Hashable {
+        case sameDay, days, weeks, months
+
+        var label: String {
+            switch self {
+            case .sameDay: String(localized: "Same day")
+            case .days: String(localized: "Days")
+            case .weeks: String(localized: "Weeks")
+            case .months: String(localized: "Months")
+            }
+        }
+    }
+
+    /// Follows a delay said in the sentence ("2 weeks before").
+    private func follow(_ said: Offset?) {
+        guard !chosenByHand, let said else { return }
+        switch said {
+        case .daysBefore(0): unit = .sameDay
+        case let .daysBefore(n) where n % 7 == 0: unit = .weeks; amount = n / 7
+        case let .daysBefore(n): unit = .days; amount = n
+        case let .monthsBefore(n): unit = .months; amount = n
+        case .weekdayBefore: unit = .days; amount = said.maxDays
+        }
+    }
 
     /// "When I see <title>, remind me to … the day before": a start for an unknown event.
     static func suggestion(for event: CalendarEvent) -> String {
@@ -139,6 +184,7 @@ struct RuleEditorView: View {
                             .font(.detail)
                             .foregroundStyle(Palette.textSecondary)
                     }
+                    delayPicker
                     understood
                     preview
                 }
@@ -146,7 +192,11 @@ struct RuleEditorView: View {
                 .padding(.vertical, Spacing.xxl)
             }
             .background(Palette.background)
-            .onAppear { focused = editing == nil }
+            .onAppear {
+                focused = editing == nil
+                follow(parsed.offset ?? editing?.steps.first?.offset)
+            }
+            .onChange(of: parsed.offset) { _, said in follow(said) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Cancel")) { dismiss() }
@@ -167,12 +217,30 @@ struct RuleEditorView: View {
         }
     }
 
+    private var delayPicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            SectionLabel(text: String(localized: "When to remind me"), systemImage: "clock")
+            Picker(String(localized: "Unit"), selection: Binding(
+                get: { unit },
+                set: { unit = $0; chosenByHand = true }
+            )) {
+                ForEach(DelayUnit.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if unit != .sameDay {
+                Stepper(value: Binding(get: { amount }, set: { amount = $0; chosenByHand = true }), in: 1...12) {
+                    Text(offset.text).font(.text).foregroundStyle(Palette.text)
+                }
+                .frame(minHeight: Metrics.buttonHeight)
+            }
+        }
+    }
+
     private var understood: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             SectionLabel(text: String(localized: "What I understood"), systemImage: "checkmark.circle")
             ListRow(title: String(localized: "When I see"), trailing: draft.keywords.isEmpty ? "—" : draft.keywords.joined(separator: ", "))
             ListRow(title: String(localized: "Remind me to"), trailing: draft.action ?? "—")
-            ListRow(title: String(localized: "When"), trailing: (draft.offset ?? .daysBefore(1)).text)
             ListRow(title: String(localized: "Insistence"), trailing: draft.level.label)
             if !draft.isComplete {
                 Text(String(localized: "I still need the word to watch for and what to do."))

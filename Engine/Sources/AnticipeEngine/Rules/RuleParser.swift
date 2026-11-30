@@ -84,7 +84,7 @@ public enum RuleParser {
         // The number is the word right before.
         let before = t.folded[t.folded.startIndex..<r.lowerBound]
         guard let space = before.lastIndex(of: " ") else {
-            if let n = number(String(before), v) { return (t.folded.startIndex..<r.upperBound, .daysBefore(n * days)) }
+            if let n = number(String(before), v) { return (t.folded.startIndex..<r.upperBound, offset(n, days)) }
             return nil
         }
         let word = String(before[before.index(after: space)...])
@@ -94,7 +94,12 @@ public enum RuleParser {
         let previous = before[..<space].split(separator: " ").last.map(String.init) ?? ""
         let links = v.keywordSeparators.map { $0.trimmingPunctuation() }
         if number(previous, v) != nil || links.contains(previous) { return nil }
-        return (before.index(after: space)..<r.upperBound, .daysBefore(n * days))
+        return (before.index(after: space)..<r.upperBound, offset(n, days))
+    }
+
+    /// A unit worth `Vocabulary.monthUnit` days means calendar months, not a day count.
+    private static func offset(_ n: Int, _ days: Int) -> Offset {
+        days == Vocabulary.monthUnit ? .monthsBefore(n) : .daysBefore(n * days)
     }
 
     private static func number(_ word: String, _ v: Vocabulary) -> Int? {

@@ -56,6 +56,16 @@ public struct LocalDate: Hashable, Comparable, Sendable, Codable, CustomStringCo
         LocalDate(dayNumber: dayNumber + days)
     }
 
+    /// Same day N months later (or earlier), kept within the month: 31 March - 1 month = 28/29 February.
+    public func adding(months: Int) -> LocalDate {
+        let total = year * 12 + (month - 1) + months
+        let y = total >= 0 ? total / 12 : (total - 11) / 12
+        let m = total - y * 12 + 1
+        let firstOfNext = LocalDate(dayNumber: Self.number(y, m + 1, 1))
+        let lastDay = firstOfNext.adding(days: -1).day
+        return LocalDate(y, m, Swift.min(day, lastDay))
+    }
+
     public func days(until other: LocalDate) -> Int {
         other.dayNumber - dayNumber
     }

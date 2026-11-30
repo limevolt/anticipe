@@ -24,12 +24,15 @@ public enum Offset: Hashable, Sendable, Codable {
     case daysBefore(Int)
     /// The last <weekday> strictly before the event ("the Monday before").
     case weekdayBefore(Weekday)
+    /// N calendar months before, same day of the month.
+    case monthsBefore(Int)
 
     /// Number of days before the event, at most.
     public var maxDays: Int {
         switch self {
         case let .daysBefore(n): max(n, 0)
         case .weekdayBefore: 7
+        case let .monthsBefore(n): max(n, 0) * 31
         }
     }
 
@@ -37,6 +40,8 @@ public enum Offset: Hashable, Sendable, Codable {
         switch self {
         case let .daysBefore(n):
             return event.adding(days: -max(n, 0))
+        case let .monthsBefore(n):
+            return event.adding(months: -max(n, 0))
         case let .weekdayBefore(weekday):
             var day = event.adding(days: -1)
             while day.weekday != weekday { day = day.adding(days: -1) }

@@ -22,7 +22,7 @@ extension Vocabulary {
             ("le jour meme", .daysBefore(0)),
             ("le jour j", .daysBefore(0)),
         ],
-        delayUnits: [("semaines", 7), ("semaine", 7), ("jours", 1), ("jour", 1)],
+        delayUnits: [("mois", Vocabulary.monthUnit), ("semaines", 7), ("semaine", 7), ("jours", 1), ("jour", 1)],
         beforeWord: "avant",
         weekdayDelayTemplates: ["le {day} avant", "le {day} d'avant"],
         weekdayNames: [
