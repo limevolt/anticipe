@@ -49,7 +49,7 @@ public struct ShiftEngine: Sendable {
                     $0.date == date && $0.missionID == mission.id && $0.leg == leg
                 }
                 let kind = Self.dayKind(leg, shift: shift, backFromNight: backFromNight)
-                let choice = kind.flatMap { settings.legChoices[LegRule($0, leg)] } ?? .automatic
+                let choice = kind.map { choice(for: $0, leg, shift: shift) } ?? .automatic
                 if forced == nil, choice == .toDecide {
                     undecided.append(UndecidedLeg(
                         missionID: mission.id,
@@ -97,6 +97,20 @@ public struct ShiftEngine: Sendable {
         )
         plan.undecided = undecided
         return plan
+    }
+
+    /// The row for these exact hours first, then the general row of that kind of day.
+    private func choice(for kind: DayKind, _ leg: Leg, shift: Shift?) -> LegChoice {
+        if kind == .day || kind == .night, let hours = shift?.hoursKey,
+           let exact = settings.legChoices[LegRule(kind, leg, hours: hours)] {
+            return exact
+        }
+        return settings.legChoices[LegRule(kind, leg)] ?? .automatic
+    }
+
+    /// What "Automatic" gives for a shift, to show it next to the choice.
+    public func automatic(_ leg: Leg, shift: Shift?, afterNight: Bool, mission: Mission) -> Person? {
+        decide(leg, mission: mission, shift: shift, backFromNight: afterNight)
     }
 
     /// Which row of the shift table applies to a leg: the morning after a night wins for the drop-off.

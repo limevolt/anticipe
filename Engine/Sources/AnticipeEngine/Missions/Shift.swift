@@ -39,6 +39,13 @@ public struct Shift: Hashable, Sendable, Codable {
         return nil
     }
 
+    /// The hours as a short key, "10-18" or "8h30-17": one row of the shift table per key.
+    public var hoursKey: String? {
+        guard case let .work(start, end) = kind else { return nil }
+        func short(_ t: TimeOfDay) -> String { t.minute == 0 ? "\(t.hour)" : "\(t.hour)h\(t.minute < 10 ? "0" : "")\(t.minute)" }
+        return "\(short(start))-\(short(end))"
+    }
+
     public var endTime: TimeOfDay? {
         if case let .work(_, end) = kind { return end }
         return nil

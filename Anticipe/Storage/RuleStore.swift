@@ -83,19 +83,31 @@ enum UserData {
             let raw = defaults.dictionary(forKey: legChoicesKey) as? [String: String] ?? [:]
             var choices: [LegRule: LegChoice] = [:]
             for (key, value) in raw {
-                let parts = key.split(separator: ".").map(String.init)
-                guard parts.count == 2, let day = DayKind(rawValue: parts[0]), let leg = Leg(rawValue: parts[1]),
+                let parts = key.split(separator: ".", maxSplits: 2).map(String.init)
+                guard parts.count >= 2, let day = DayKind(rawValue: parts[0]), let leg = Leg(rawValue: parts[1]),
                       let choice = LegChoice(rawValue: value) else { continue }
-                choices[LegRule(day, leg)] = choice
+                choices[LegRule(day, leg, hours: parts.count == 3 ? parts[2] : nil)] = choice
             }
             return choices
         }
         set {
             var raw: [String: String] = [:]
             for (rule, choice) in newValue where choice != .automatic {
-                raw["\(rule.day.rawValue).\(rule.leg.rawValue)"] = choice.rawValue
+                let hours = rule.hours.map { ".\($0)" } ?? ""
+                raw["\(rule.day.rawValue).\(rule.leg.rawValue)\(hours)"] = choice.rawValue
             }
             defaults.set(raw, forKey: legChoicesKey)
+        }
+    }
+
+    /// Work shifts seen in the calendar ("10-18", "18-8"), so their rows stay in the table.
+    static var knownShifts: [Shift] {
+        get {
+            guard let data = defaults.data(forKey: "knownShifts") else { return [] }
+            return (try? JSONDecoder().decode([Shift].self, from: data)) ?? []
+        }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: "knownShifts")
         }
     }
 

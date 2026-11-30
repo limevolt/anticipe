@@ -52,6 +52,7 @@ final class AppModel {
             only: watchedCalendars(schedule)
         )
         self.events = events
+        rememberShifts(in: events, schedule: schedule)
         let result = Planner(schedule: schedule, rules: rules).forecast(
             today: today, days: days, events: events, overrides: UserData.overrides
         )
@@ -61,6 +62,31 @@ final class AppModel {
             overdue: result.overdue,
             unsorted: result.unsorted.filter { !ignored.contains($0.id) }
         )
+    }
+
+    /// Work shifts known so far, earliest start first: one row each in the shift table.
+    private(set) var knownShifts: [Shift] = UserData.knownShifts
+
+    private func rememberShifts(in events: [CalendarEvent], schedule: ScheduleSettings) {
+        let parser = ShiftParser(remotePrefixes: schedule.remotePrefixes, vocabulary: schedule.vocabulary)
+        var known = Dictionary(UserData.knownShifts.compactMap { s in s.hoursKey.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
+        for event in events where schedule.partnerCalendar == nil || event.calendar == schedule.partnerCalendar {
+            if let shift = parser.parse(event.title), let key = shift.hoursKey, known[key] == nil {
+                known[key] = Shift(kind: shift.kind)
+            }
+        }
+        let sorted = known.values.sorted { ($0.startTime ?? TimeOfDay(0)) < ($1.startTime ?? TimeOfDay(0)) }
+        if sorted.map(\.hoursKey) != knownShifts.map(\.hoursKey) {
+            knownShifts = sorted
+            UserData.knownShifts = sorted
+        }
+    }
+
+    /// What "Automatic" gives for a row of the shift table.
+    func automatic(_ leg: Leg, shift: Shift?, afterNight: Bool) -> Person? {
+        let schedule = Preferences.scheduleSettings()
+        guard let mission = schedule.missions.first else { return nil }
+        return ShiftEngine(settings: schedule).automatic(leg, shift: shift, afterNight: afterNight, mission: mission)
     }
 
     /// The calendars the user watches, plus the one holding the shifts.
