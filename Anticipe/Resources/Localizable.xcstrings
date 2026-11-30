@@ -2280,6 +2280,16 @@
           }
         }
       }
+    },
+    "To decide with %@. Tap to choose.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À décider avec %@. Touche pour choisir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

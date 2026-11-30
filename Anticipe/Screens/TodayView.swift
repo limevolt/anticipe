@@ -113,7 +113,7 @@ struct TodayView: View {
                             DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
                         }
                         .buttonStyle(.plain)
-                        .disabled(!line.isActionable)
+                        .allowsHitTesting(line.isActionable)
                     }
                 }
             }

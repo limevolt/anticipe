@@ -90,9 +90,9 @@ extension AppModel {
                     id: "undecided-\(u.missionID)-\(u.leg.rawValue)",
                     time: u.usual,
                     title: u.leg == .dropOff
-                        ? String(localized: "Who drops off the little one? To decide")
-                        : String(localized: "Who picks up the little one? To decide"),
-                    detail: String(localized: "Agree with \(Person.partner.label), then tap to choose."),
+                        ? String(localized: "Who drops off the little one?")
+                        : String(localized: "Who picks up the little one?"),
+                    detail: String(localized: "To decide with \(Person.partner.label). Tap to choose."),
                     kind: .deduced,
                     level: .urgent,
                     decision: LegDecision(missionID: u.missionID, leg: u.leg, date: date, isUndecided: true)
@@ -229,35 +229,38 @@ enum NoteText {
     }
 }
 
-/// One timeline row: time, symbol, title, cause or event, optional level badge.
+/// One timeline row, full width so the text can breathe: a small line with the time and symbol,
+/// then the title, its cause or event, and the level badge under the text.
 struct DayLineRow: View {
     let line: DayLine
     var done = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            Text(line.timeText)
-                .font(.detail)
-                .monospacedDigit()
-                .foregroundStyle(Palette.textSecondary)
-                .frame(width: Metrics.timeColumn, alignment: .leading)
-            Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
-                .foregroundStyle(Palette.textSecondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(line.title)
-                    .font(.text)
-                    .foregroundStyle(done ? Palette.textSecondary : Palette.text)
-                    .strikethrough(done)
-                if let detail = line.detail {
-                    Text(detail).font(.detail).foregroundStyle(Palette.textSecondary)
-                }
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Label {
+                Text(line.timeText).monospacedDigit()
+            } icon: {
+                Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
             }
-            Spacer(minLength: Spacing.s)
-            LevelBadge(level: line.level)
+            .font(.label)
+            .foregroundStyle(Palette.textSecondary)
+            Text(line.title)
+                .font(.text)
+                .foregroundStyle(done ? Palette.textSecondary : Palette.text)
+                .strikethrough(done)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail = line.detail {
+                Text(detail)
+                    .font(.detail)
+                    .foregroundStyle(Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if line.level != .normal {
+                LevelBadge(level: line.level).padding(.top, Spacing.xxs)
+            }
         }
-        .padding(.vertical, Spacing.s)
-        .frame(minHeight: Metrics.buttonHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Spacing.m)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

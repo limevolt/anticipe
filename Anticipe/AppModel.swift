@@ -75,7 +75,12 @@ final class AppModel {
                 known[key] = Shift(kind: shift.kind)
             }
         }
-        let sorted = known.values.sorted { ($0.startTime ?? TimeOfDay(0)) < ($1.startTime ?? TimeOfDay(0)) }
+        // A fixed order (start, then end) so rows never move while the user fills the table.
+        let sorted = known.values.sorted { a, b in
+            let (sa, sb) = (a.startTime ?? TimeOfDay(0), b.startTime ?? TimeOfDay(0))
+            if sa != sb { return sa < sb }
+            return (a.endTime ?? TimeOfDay(0)) < (b.endTime ?? TimeOfDay(0))
+        }
         if sorted.map(\.hoursKey) != knownShifts.map(\.hoursKey) {
             knownShifts = sorted
             UserData.knownShifts = sorted
