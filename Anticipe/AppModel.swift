@@ -46,7 +46,13 @@ final class AppModel {
         today = LocalDate.today()
         guard access == .granted else {
             forecast = nil
-            Notifications.removeAll()
+            // Stop a batch being added, then clear: nothing from the calendar stays scheduled.
+            let previous = scheduling
+            previous?.cancel()
+            scheduling = Task {
+                await previous?.value
+                Notifications.removeAll()
+            }
             return
         }
         if observer == nil {
@@ -122,12 +128,15 @@ final class AppModel {
 
     /// Marks a task done (or not) from a screen or a notification; its reminders stop.
     func setDone(_ done: Bool, taskID: String) {
-        Store.setDone(done, taskID: taskID)
-        if done {
-            UserData.snoozes[taskID] = nil
-            Task { await Notifications.clearDelivered(taskID: taskID) }
-        }
+        record(done, taskID: taskID)
+        if done { Task { await Notifications.clearDelivered(taskID: taskID) } }
         refresh()
+    }
+
+    /// Stores the state of a task; a done task forgets its snooze.
+    private func record(_ done: Bool, taskID: String) {
+        Store.setDone(done, taskID: taskID)
+        if done { UserData.snoozes[taskID] = nil }
     }
 
     /// A button or a tap on a notification. Returns once the notifications are rescheduled.
@@ -137,8 +146,7 @@ final class AppModel {
         switch action {
         case NotificationAction.done:
             guard let taskID else { return }
-            Store.setDone(true, taskID: taskID)
-            UserData.snoozes[taskID] = nil
+            record(true, taskID: taskID)
             await Notifications.clearDelivered(taskID: taskID)
         case NotificationAction.inOneHour:
             if let taskID { UserData.snoozes[taskID] = now.adding(minutes: 60) }
