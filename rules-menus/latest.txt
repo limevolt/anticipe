@@ -1,4 +1,4 @@
-commit: 6cc02d3d6bc4d7e091e81127e7e3e900f9e7ddb6
+commit: 39feac78e2e7bbd46b981fe0eb2521dc51e19fe2
 branch: rules-menus
 build: success
 
