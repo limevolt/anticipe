@@ -37,7 +37,8 @@ enum Preferences {
         return ScheduleSettings(
             missions: [mission],
             partnerCalendar: defaults.string(forKey: PreferenceKey.partnerCalendarID),
-            remotePrefixes: prefixes
+            remotePrefixes: prefixes,
+            legChoices: UserData.legChoices
         )
     }
 }

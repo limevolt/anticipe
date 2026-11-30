@@ -52,7 +52,9 @@ final class AppModel {
             only: watchedCalendars(schedule)
         )
         self.events = events
-        let result = Planner(schedule: schedule, rules: rules).forecast(today: today, days: days, events: events)
+        let result = Planner(schedule: schedule, rules: rules).forecast(
+            today: today, days: days, events: events, overrides: UserData.overrides
+        )
         let ignored = UserData.ignoredEventIDs
         forecast = Forecast(
             days: result.days,
@@ -89,6 +91,16 @@ final class AppModel {
     func event(id: String) -> CalendarEvent? { events.first { $0.id == id } }
 
     func rule(id: String) -> Rule? { rules.first { $0.id == id } }
+
+    /// Decides who does a leg on a day; `nil` goes back to the shift table.
+    func decide(_ leg: Leg, mission: String, on date: LocalDate, person: Person?) {
+        var overrides = UserData.overrides.filter { !($0.date == date && $0.missionID == mission && $0.leg == leg) }
+        // Old decisions are of no use anymore.
+        overrides.removeAll { $0.date < today.adding(days: -7) }
+        if let person { overrides.append(AssignmentOverride(date: date, missionID: mission, leg: leg, person: person)) }
+        UserData.overrides = overrides
+        refresh()
+    }
 
     /// "Nothing to prepare" for this event: it leaves the list to sort.
     func ignore(_ event: CalendarEvent) {

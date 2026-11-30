@@ -72,6 +72,44 @@ enum UserData {
         set { defaults.set(Array(newValue), forKey: ignoredKey) }
     }
 
+    // MARK: Shift table and choices made for a day
+
+    private static let legChoicesKey = "legChoices"
+    private static let overridesKey = "assignmentOverrides"
+
+    /// The shift table cells set by hand, stored as "night.dropOff" → "toDecide".
+    static var legChoices: [LegRule: LegChoice] {
+        get {
+            let raw = defaults.dictionary(forKey: legChoicesKey) as? [String: String] ?? [:]
+            var choices: [LegRule: LegChoice] = [:]
+            for (key, value) in raw {
+                let parts = key.split(separator: ".").map(String.init)
+                guard parts.count == 2, let day = DayKind(rawValue: parts[0]), let leg = Leg(rawValue: parts[1]),
+                      let choice = LegChoice(rawValue: value) else { continue }
+                choices[LegRule(day, leg)] = choice
+            }
+            return choices
+        }
+        set {
+            var raw: [String: String] = [:]
+            for (rule, choice) in newValue where choice != .automatic {
+                raw["\(rule.day.rawValue).\(rule.leg.rawValue)"] = choice.rawValue
+            }
+            defaults.set(raw, forKey: legChoicesKey)
+        }
+    }
+
+    /// Who does a leg on a given day, decided by hand ("this Tuesday, I drop off").
+    static var overrides: [AssignmentOverride] {
+        get {
+            guard let data = defaults.data(forKey: overridesKey) else { return [] }
+            return (try? JSONDecoder().decode([AssignmentOverride].self, from: data)) ?? []
+        }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: overridesKey)
+        }
+    }
+
     // MARK: Calendars and people
 
     /// Calendars to read. Empty means all of them (builds made before this setting existed).

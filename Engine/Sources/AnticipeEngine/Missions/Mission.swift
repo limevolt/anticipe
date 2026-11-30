@@ -93,6 +93,8 @@ public struct ScheduleSettings: Sendable {
     public var defaultDropOff: Person
     /// Language of the calendar titles.
     public var vocabulary: Vocabulary
+    /// Who does each leg, by kind of day, when the user set it by hand. Missing = worked out.
+    public var legChoices: [LegRule: LegChoice]
 
     public init(
         missions: [Mission] = [.daycare()],
@@ -101,7 +103,8 @@ public struct ScheduleSettings: Sendable {
         remoteDeparture: TimeOfDay = TimeOfDay(16, 30),
         eveningStartsAt: TimeOfDay = TimeOfDay(17, 0),
         defaultDropOff: Person = .me,
-        vocabulary: Vocabulary = .french
+        vocabulary: Vocabulary = .french,
+        legChoices: [LegRule: LegChoice] = [:]
     ) {
         self.missions = missions
         self.partnerCalendar = partnerCalendar
@@ -110,7 +113,43 @@ public struct ScheduleSettings: Sendable {
         self.eveningStartsAt = eveningStartsAt
         self.defaultDropOff = defaultDropOff
         self.vocabulary = vocabulary
+        self.legChoices = legChoices
     }
 
     var shiftParser: ShiftParser { ShiftParser(remotePrefixes: remotePrefixes, vocabulary: vocabulary) }
+}
+
+/// The kinds of day the shift table distinguishes.
+public enum DayKind: String, Hashable, Sendable, Codable, CaseIterable {
+    /// A day shift (8-18, 10-18…).
+    case day
+    /// A night shift starts that evening (18-8).
+    case night
+    /// The morning after a night shift.
+    case afterNight
+    /// Recovery day.
+    case recovery
+    /// Day off.
+    case dayOff
+}
+
+/// One cell of the shift table: a kind of day and a leg.
+public struct LegRule: Hashable, Sendable, Codable {
+    public let day: DayKind
+    public let leg: Leg
+
+    public init(_ day: DayKind, _ leg: Leg) {
+        self.day = day
+        self.leg = leg
+    }
+}
+
+/// What the user set for one cell of the shift table.
+public enum LegChoice: String, Hashable, Sendable, Codable, CaseIterable {
+    /// Worked out from the shift hours (the default).
+    case automatic
+    case me
+    case partner
+    /// To be agreed between the two: the app asks ahead instead of choosing.
+    case toDecide
 }

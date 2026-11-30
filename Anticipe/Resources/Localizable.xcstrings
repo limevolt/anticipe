@@ -446,7 +446,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Récup"
+            "value": "Récupère"
           }
         }
       }
@@ -2077,6 +2077,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce que ça change pour toi"
+          }
+        }
+      }
+    },
+    "Who drops off the little one?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui dépose le petit ?"
+          }
+        }
+      }
+    },
+    "Who picks up the little one?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui récupère le petit ?"
+          }
+        }
+      }
+    },
+    "Who drops off the little one? To decide": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui dépose le petit ? À décider"
+          }
+        }
+      }
+    },
+    "Who picks up the little one? To decide": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui récupère le petit ? À décider"
+          }
+        }
+      }
+    },
+    "Agree with %@, then tap to choose.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez-vous d'accord avec %@, puis touche pour choisir."
+          }
+        }
+      }
+    },
+    "Who does the daycare is still to decide.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui fait la crèche reste à décider."
+          }
+        }
+      }
+    },
+    "Me": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moi"
+          }
+        }
+      }
+    },
+    "As in the shift table": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme dans le tableau des horaires"
+          }
+        }
+      }
+    },
+    "Work shifts of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horaires de %@"
+          }
+        }
+      }
+    },
+    "Automatic: worked out from the hours. To decide: I ask you ahead so you can agree. A single day can always be changed by tapping it in Today or Upcoming.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique : déduit des heures. À décider : je te le demande à l'avance pour que vous vous mettiez d'accord. Un jour précis se change toujours en le touchant dans Aujourd'hui ou À venir."
+          }
+        }
+      }
+    },
+    "When %@ works during the day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand %@ travaille de jour"
+          }
+        }
+      }
+    },
+    "When %@ works a night (that day)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand %@ commence une nuit (ce jour-là)"
+          }
+        }
+      }
+    },
+    "The morning after %@'s night": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le matin après la nuit de %@"
+          }
+        }
+      }
+    },
+    "When %@ is recovering": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand %@ est en récup"
+          }
+        }
+      }
+    },
+    "When %@ is off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand %@ est en congé"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        }
+      }
+    },
+    "To decide": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À décider"
           }
         }
       }

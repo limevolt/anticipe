@@ -23,6 +23,7 @@ struct RulesView: View {
                             .font(.detail)
                             .foregroundStyle(Palette.textSecondary)
                     }
+                    ShiftTableView(model: model)
                     section(String(localized: "My rules"), model.rules.filter { userRuleIDs.contains($0.id) })
                     section(String(localized: "Ready-made rules"), model.rules.filter { !userRuleIDs.contains($0.id) })
                 }
