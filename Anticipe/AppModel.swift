@@ -23,6 +23,8 @@ final class AppModel {
     @ObservationIgnored private var scheduling: Task<Void, Never>?
     /// The event to show, opened from a notification.
     var openedEvent: CalendarEvent?
+    /// A leg to decide, opened from a notification.
+    var pendingDecision: LegDecision?
 
     /// Days shown, and how far back events are read (night shifts, overdue preparations).
     private let days = 14
@@ -44,6 +46,7 @@ final class AppModel {
         today = LocalDate.today()
         guard access == .granted else {
             forecast = nil
+            Notifications.removeAll()
             return
         }
         if observer == nil {
@@ -77,7 +80,15 @@ final class AppModel {
     /// Re-reads the calendar and waits until the notifications are scheduled (background refresh).
     func refreshNow() async {
         refresh()
-        await scheduling?.value
+        await notificationsScheduled()
+    }
+
+    /// Waits for the latest scheduling, including one started by a calendar change meanwhile.
+    private func notificationsScheduled() async {
+        while let task = scheduling {
+            await task.value
+            if scheduling == task { return }
+        }
     }
 
     // MARK: Notifications
@@ -89,10 +100,17 @@ final class AppModel {
         snoozes = snoozes.filter { $0.value > now }
         if snoozes.count != UserData.snoozes.count { UserData.snoozes = snoozes }
         let done = Store.doneTaskIDs()
-        let reminders = ReminderPlanner().reminders(for: forecast, now: now, done: done, snoozed: snoozes)
-        let requests = reminders.compactMap { reminder in
-            notificationContent(for: reminder, done: done).map { Notifications.request(for: reminder, content: $0) }
+        // The limit applies after empty recaps are dropped, so later reminders fill their places.
+        let limit = ReminderSettings().limit
+        let planner = ReminderPlanner(settings: ReminderSettings(limit: Int.max))
+        let reminders = planner.reminders(for: forecast, now: now, done: done, snoozed: snoozes)
+        var batch: [UNNotificationRequest] = []
+        for reminder in reminders where batch.count < limit {
+            if let content = notificationContent(for: reminder, done: done) {
+                batch.append(Notifications.request(for: reminder, content: content))
+            }
         }
+        let requests = batch
         let previous = scheduling
         previous?.cancel()
         scheduling = Task {
@@ -112,25 +130,34 @@ final class AppModel {
         refresh()
     }
 
-    /// A button or a tap on a notification.
-    func handleNotification(action: String, taskID: String?, eventID: String?) {
+    /// A button or a tap on a notification. Returns once the notifications are rescheduled.
+    func handleNotification(action: String, info: [String: String]) async {
         let now = Moment.now()
+        let taskID = info["taskID"]
         switch action {
         case NotificationAction.done:
-            if let taskID { setDone(true, taskID: taskID) }
+            guard let taskID else { return }
+            Store.setDone(true, taskID: taskID)
+            UserData.snoozes[taskID] = nil
+            await Notifications.clearDelivered(taskID: taskID)
         case NotificationAction.inOneHour:
             if let taskID { UserData.snoozes[taskID] = now.adding(minutes: 60) }
-            refresh()
         case NotificationAction.tomorrow:
             if let taskID { UserData.snoozes[taskID] = now.adding(minutes: 24 * 60) }
-            refresh()
         case NotificationAction.seen, UNNotificationDismissActionIdentifier:
-            break
+            return
         default:
-            // A tap: open the event the reminder is about.
+            // A tap: open the event the reminder is about, or ask who does a leg to decide.
             refresh()
-            if let eventID { openedEvent = event(id: eventID) }
+            if let eventID = info["eventID"] {
+                openedEvent = event(id: eventID)
+            } else if let mission = info["missionID"], let leg = info["leg"].flatMap(Leg.init(rawValue:)),
+                      let day = info["day"].flatMap(LocalDate.init(text:)) {
+                pendingDecision = LegDecision(missionID: mission, leg: leg, date: day, isUndecided: true)
+            }
+            return
         }
+        await refreshNow()
     }
 
     /// Work shifts known so far, earliest start first: one row each in the shift table.

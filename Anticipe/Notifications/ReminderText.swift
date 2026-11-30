@@ -32,6 +32,10 @@ extension AppModel {
 
         case let .undecided(date, legs, daysLeft):
             content.categoryIdentifier = NotificationCategory.day
+            // A tap asks who does the first leg still open that day.
+            info["missionID"] = legs[0].missionID
+            info["leg"] = legs[0].leg.rawValue
+            content.userInfo = info
             let day = DateText.relative(date, today: reminder.fire.date)
             content.title = legs.count > 1
                 ? String(localized: "\(day): who does the daycare?")
@@ -40,9 +44,9 @@ extension AppModel {
                     : String(localized: "\(day): who picks up the little one?")
             content.body = String(localized: "To decide with \(Person.partner.label), in \(daysLeft) days. Tap to choose.")
 
-        case let .leaveWork(_, at, reason):
+        case let .leaveWork(date, at, reason):
             content.categoryIdentifier = NotificationCategory.day
-            let minutes = at.minutes - reminder.fire.time.minutes
+            let minutes = Moment(date, at).minuteNumber - reminder.fire.minuteNumber
             content.title = minutes > 0
                 ? String(localized: "Leave work in \(minutes) min: \(at.description)")
                 : String(localized: "Leave work now (\(at.description))")

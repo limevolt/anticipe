@@ -69,6 +69,12 @@ enum Notifications {
     }
 
     /// Clears what is still on screen for a task once it is done.
+    /// Nothing stays scheduled when calendar access is gone.
+    static func removeAll() {
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+    }
+
     static func clearDelivered(taskID: String) async {
         let delivered = await center.deliveredNotifications()
         let ids = delivered
@@ -104,10 +110,12 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let action = response.actionIdentifier
-        let info = response.notification.request.content.userInfo
-        let taskID = info["taskID"] as? String
-        let eventID = info["eventID"] as? String
-        await AppModel.shared.handleNotification(action: action, taskID: taskID, eventID: eventID)
+        var info: [String: String] = [:]
+        for (key, value) in response.notification.request.content.userInfo {
+            if let key = key as? String, let value = value as? String { info[key] = value }
+        }
+        // Returns once the notifications are rescheduled, so iOS does not suspend the app halfway.
+        await AppModel.shared.handleNotification(action: action, info: info)
     }
 }
 

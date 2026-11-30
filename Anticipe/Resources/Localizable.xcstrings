@@ -2582,16 +2582,6 @@
         }
       }
     },
-    "Urgent: comes back every 10 minutes until \"Done\", 6 times at most.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urgent : relance toutes les 10 min jusqu'à « Fait », 6 fois au plus."
-          }
-        }
-      }
-    },
     "Who drops off? To decide": {
       "localizations": {
         "fr": {
@@ -2648,6 +2638,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ta journée"
+          }
+        }
+      }
+    },
+    "Urgent: comes back every 10 minutes, 6 times, then again later until \"Done\".": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urgent : relance toutes les 10 min, 6 fois, puis encore plus tard jusqu'à « Fait »."
           }
         }
       }

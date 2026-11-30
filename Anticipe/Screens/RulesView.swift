@@ -335,7 +335,7 @@ extension AlertLevel {
     var ruleExplanation: String {
         switch self {
         case .normal: String(localized: "Normal: one notification, then once more the next day if not done.")
-        case .urgent: String(localized: "Urgent: comes back every 10 minutes until \"Done\", 6 times at most.")
+        case .urgent: String(localized: "Urgent: comes back every 10 minutes, 6 times, then again later until \"Done\".")
         case .alarm: String(localized: "Alarm: for now like Urgent. Ringing in silent mode comes next.")
         }
     }

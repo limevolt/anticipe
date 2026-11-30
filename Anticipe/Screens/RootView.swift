@@ -25,5 +25,11 @@ struct RootView: View {
         .sheet(item: Binding(get: { model.openedEvent }, set: { model.openedEvent = $0 })) { event in
             EventDetailView(model: model, event: event)
         }
+        // A tap on "who drops off?" asks right away.
+        .modifier(DayLineActions(
+            model: model,
+            openEvent: Binding(get: { model.openedEvent }, set: { model.openedEvent = $0 }),
+            deciding: Binding(get: { model.pendingDecision }, set: { model.pendingDecision = $0 })
+        ))
     }
 }

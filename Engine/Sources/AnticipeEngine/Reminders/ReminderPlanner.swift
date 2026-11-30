@@ -157,14 +157,16 @@ public struct ReminderPlanner: Sendable {
     // MARK: Tasks
 
     /// When a task is first announced: the evening for a task due before the event, the morning
-    /// (or an hour before an early event) for a task due the same day.
+    /// (or an hour before an early event) for a task due the same day. Never before 06:00:
+    /// for an event that early, the evening before.
     func firstMoment(of task: PlannedTask) -> Moment {
         guard task.due >= task.eventDate else { return Moment(task.due, settings.taskTime) }
-        var time = settings.sameDayTime
-        if let start = task.eventTime, start.minutes - 60 < time.minutes {
-            time = TimeOfDay(minutes: max(start.minutes - 60, 6 * 60))
-        }
-        return Moment(task.due, time)
+        let morning = Moment(task.due, settings.sameDayTime)
+        guard let start = task.eventTime else { return morning }
+        let hourBefore = Moment(task.due, start).adding(minutes: -60)
+        if hourBefore >= morning { return morning }
+        if hourBefore.time >= TimeOfDay(6, 0), hourBefore.date == task.due { return hourBefore }
+        return Moment(task.due.adding(days: -1), settings.taskTime)
     }
 
     func reminders(for task: PlannedTask, now: Moment, snoozed: Moment?) -> [Reminder] {
@@ -181,7 +183,8 @@ public struct ReminderPlanner: Sendable {
             if task.level == .normal, first.date < task.eventDate {
                 // One follow-up the next day, the morning of the event if that is the next day.
                 let next = first.date.adding(days: 1)
-                moments.append(next == task.eventDate ? firstMoment(of: sameDay(task)) : Moment(next, settings.taskTime))
+                let followUp = next == task.eventDate ? firstMoment(of: sameDay(task)) : Moment(next, settings.taskTime)
+                if followUp > first { moments.append(followUp) }
             }
             if moments.allSatisfy({ $0 <= now }) {
                 // Late and not done: once more at the next usual time before the event.
@@ -259,7 +262,7 @@ public struct ReminderPlanner: Sendable {
             reminders.append(Reminder(
                 id: "dropOff|\(date)|\(assignment.missionID)",
                 thread: "day|\(date)",
-                fire: Moment(date, assignment.usual.adding(minutes: -settings.dropOffLead)),
+                fire: Moment(date, assignment.usual).adding(minutes: -settings.dropOffLead),
                 level: .normal,
                 kind: .dropOff(date, assignment)
             ))
@@ -272,7 +275,7 @@ public struct ReminderPlanner: Sendable {
                     reminders.append(Reminder(
                         id: "leave|\(date)|\(index)|\(step)",
                         thread: "day|\(date)",
-                        fire: Moment(date, at.adding(minutes: -lead)),
+                        fire: Moment(date, at).adding(minutes: -lead),
                         level: .alarm,
                         kind: .leaveWork(date, at: at, reason: reason)
                     ))
@@ -281,7 +284,7 @@ public struct ReminderPlanner: Sendable {
                 reminders.append(Reminder(
                     id: "leave|\(date)|\(index)|0",
                     thread: "day|\(date)",
-                    fire: Moment(date, at.adding(minutes: -settings.leaveWorkLead)),
+                    fire: Moment(date, at).adding(minutes: -settings.leaveWorkLead),
                     level: .normal,
                     kind: .leaveWork(date, at: at, reason: nil)
                 ))

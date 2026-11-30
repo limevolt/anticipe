@@ -41,6 +41,12 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(Moment(monday, TimeOfDay(0, 5)).adding(minutes: -10), Moment(monday.adding(days: -1), TimeOfDay(23, 55)))
     }
 
+    func testDateReadsBackFromItsText() {
+        XCTAssertEqual(LocalDate(text: LocalDate(2026, 12, 1).description), LocalDate(2026, 12, 1))
+        XCTAssertNil(LocalDate(text: "2026-02-30"))
+        XCTAssertNil(LocalDate(text: "tomorrow"))
+    }
+
     // MARK: Tasks
 
     func testThreeDaysAheadRemindsThatEveningThenTheNextOne() {
@@ -87,6 +93,13 @@ final class ReminderPlannerTests: XCTestCase {
         let papers = task("Take the papers", due: monday.adding(days: 1), event: monday.adding(days: 1), at: TimeOfDay(7, 30))
         let reminders = taskReminders(Forecast(days: [emptyDay(monday.adding(days: 1), tasks: [papers])], overdue: [], unsorted: []))
         XCTAssertEqual(reminders.map(\.fire), [Moment(monday.adding(days: 1), TimeOfDay(6, 30))])
+    }
+
+    func testSameDayTaskBeforeAVeryEarlyEventComesTheEveningBefore() {
+        let tuesday = monday.adding(days: 1)
+        let bag = task("Pack the bag", due: tuesday, event: tuesday, at: TimeOfDay(5, 0))
+        let reminders = taskReminders(Forecast(days: [emptyDay(tuesday, tasks: [bag])], overdue: [], unsorted: []))
+        XCTAssertEqual(reminders.map(\.fire), [Moment(monday, TimeOfDay(20, 0))])
     }
 
     func testNothingOnceTheEventHasStarted() {
@@ -146,6 +159,27 @@ final class ReminderPlannerTests: XCTestCase {
         let leave = planner.reminders(for: forecast, now: now).filter { if case .leaveWork = $0.kind { true } else { false } }
         XCTAssertEqual(leave.map(\.fire), [Moment(tuesday, TimeOfDay(16, 15)), Moment(tuesday, TimeOfDay(16, 30))])
         XCTAssertEqual(leave.first?.level, .alarm)
+    }
+
+    func testUsualLeaveWorkWarnsOnceAhead() {
+        let tuesday = monday.adding(days: 1)
+        let plan = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [],
+                           notes: [.leaveWorkUsually(at: TimeOfDay(17, 0))],
+                           missingShift: false, consumedEventIDs: [])
+        let forecast = Forecast(days: [emptyDay(tuesday, plan: plan)], overdue: [], unsorted: [])
+        let leave = planner.reminders(for: forecast, now: now).filter { if case .leaveWork = $0.kind { true } else { false } }
+        XCTAssertEqual(leave.map(\.fire), [Moment(tuesday, TimeOfDay(16, 45))])
+        XCTAssertEqual(leave.first?.level, .normal)
+    }
+
+    func testLeaveWorkJustAfterMidnightIsWarnedTheDayBefore() {
+        let tuesday = monday.adding(days: 1)
+        let plan = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [],
+                           notes: [.leaveWork(at: TimeOfDay(0, 10), reason: .partnerLeavesRemote)],
+                           missingShift: false, consumedEventIDs: [])
+        let forecast = Forecast(days: [emptyDay(tuesday, plan: plan)], overdue: [], unsorted: [])
+        let leave = planner.reminders(for: forecast, now: now).filter { if case .leaveWork = $0.kind { true } else { false } }
+        XCTAssertEqual(leave.first?.fire, Moment(monday, TimeOfDay(23, 55)))
     }
 
     func testMyDropOffIsRemindedBefore() {
