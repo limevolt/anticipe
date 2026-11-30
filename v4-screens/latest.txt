@@ -1,13 +1,11 @@
-commit: cd3dbd6b4fdb4931781c3916855464513ae73774
+commit: ce54ab2f5b7a3c8777910834be0df849d9923af4
 branch: v4-screens
-build: failure
+build: success
 
 ===== ERRORS / WARNINGS =====
-Anticipe/Storage/RuleStore.swift:7:24: error: static property 'defaults' is not concurrency-safe because non-'Sendable' type 'UserDefaults' may have shared mutable state
 
 ===== DESIGN SYSTEM =====
 Design system: no issues.
 
 ===== END OF LOG =====
-Anticipe/Storage/RuleStore.swift:7:24: error: static property 'defaults' is not concurrency-safe because non-'Sendable' type 'UserDefaults' may have shared mutable state
-** BUILD FAILED **
+** BUILD SUCCEEDED **
