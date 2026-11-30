@@ -92,7 +92,8 @@ enum UserData {
         }
         set {
             var raw: [String: String] = [:]
-            for (rule, choice) in newValue where choice != .automatic {
+            // An explicit Automatic on exact hours is kept: it overrides the general row.
+            for (rule, choice) in newValue where choice != .automatic || rule.hours != nil {
                 let hours = rule.hours.map { ".\($0)" } ?? ""
                 raw["\(rule.day.rawValue).\(rule.leg.rawValue)\(hours)"] = choice.rawValue
             }

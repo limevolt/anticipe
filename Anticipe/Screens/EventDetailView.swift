@@ -14,6 +14,8 @@ struct EventDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showsCalendarEvent = false
     @State private var editingRule = false
+    @State private var deciding: LegDecision?
+    @State private var nestedEvent: CalendarEvent?
 
     private var done: Set<String> { Set(completed.map(\.taskID)) }
     private var tasks: [PlannedTask] { model.tasks(for: event) }
@@ -46,6 +48,7 @@ struct EventDetailView: View {
                 }
             }
             .presentationBackground(Palette.background)
+            .modifier(DayLineActions(model: model, openEvent: $nestedEvent, deciding: $deciding))
             .sheet(isPresented: $showsCalendarEvent) {
                 if let ekEvent = model.reader.ekEvent(for: event) {
                     CalendarEventSheet(event: ekEvent, store: model.reader.eventStore)
@@ -88,13 +91,14 @@ struct EventDetailView: View {
     /// For a shift or a "no daycare" day: what it changes for you, with the times.
     @ViewBuilder
     private var consequences: some View {
-        let day = model.forecast?.days.first { $0.plan.date == event.start }
+        // A multi-day event that began before today: its first day still in the forecast.
+        let day = model.forecast?.days.first { event.covers($0.plan.date) && $0.plan.consumedEventIDs.contains(event.id) }
         if let day, day.plan.consumedEventIDs.contains(event.id) {
-            let lines = model.lines(on: event.start, agenda: day).filter { $0.kind == .deduced || $0.kind == .evening }
+            let lines = model.lines(on: day.plan.date, agenda: day).filter { $0.kind == .deduced || $0.kind == .evening }
             if !lines.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     SectionLabel(text: String(localized: "What it changes for you"), systemImage: "link")
-                    ForEach(lines) { DayLineRow(line: $0) }
+                    ActionableDayLines(model: model, lines: lines, done: done, openEvent: $nestedEvent, deciding: $deciding)
                 }
             }
         }

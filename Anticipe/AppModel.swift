@@ -144,10 +144,13 @@ final class AppModel {
         let schedule = Preferences.scheduleSettings()
         let parser = ShiftParser(remotePrefixes: schedule.remotePrefixes)
         let rules = self.rules
+        let consumed = Set(forecast?.days.flatMap(\.plan.consumedEventIDs) ?? [])
         return reader.rawEvents(from: today, through: today.adding(days: days)).map { raw in
             let reading: EventReading
             if parser.parse(raw.event.title) != nil {
                 reading = raw.event.calendar == schedule.partnerCalendar ? .shift : .shiftElsewhere
+            } else if consumed.contains(raw.event.id) {
+                reading = .shift
             } else if rules.contains(where: { $0.matches(raw.event) }) {
                 reading = .rule
             } else {

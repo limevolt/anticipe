@@ -153,6 +153,9 @@ extension AppModel {
         if let plan = agenda?.plan, plan.isAloneEvening {
             parts.append(String(localized: "You are alone with the little one tonight."))
         }
+        if let plan = agenda?.plan, plan.missingShift {
+            parts.append(String(localized: "No shift found: who does the daycare is not known."))
+        }
         if let plan = agenda?.plan, !plan.undecided.isEmpty {
             parts.append(String(localized: "Who does the daycare is still to decide."))
         }
@@ -295,4 +298,30 @@ struct DayLineActions: ViewModifier {
 extension DayLine {
     /// Whether tapping the line does something.
     var isActionable: Bool { eventID != nil || decision != nil }
+}
+
+/// A list of day lines where tapping opens the event or settles a leg. Shared by Today,
+/// Upcoming and the event detail, so every timeline behaves the same.
+struct ActionableDayLines: View {
+    let model: AppModel
+    let lines: [DayLine]
+    let done: Set<String>
+    @Binding var openEvent: CalendarEvent?
+    @Binding var deciding: LegDecision?
+
+    var body: some View {
+        ForEach(lines) { line in
+            Button {
+                if let decision = line.decision {
+                    deciding = decision
+                } else if let id = line.eventID {
+                    openEvent = model.event(id: id)
+                }
+            } label: {
+                DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
+            }
+            .buttonStyle(.plain)
+            .allowsHitTesting(line.isActionable)
+        }
+    }
 }

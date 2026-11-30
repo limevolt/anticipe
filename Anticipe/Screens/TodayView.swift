@@ -102,19 +102,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 SectionLabel(text: String(localized: "Your day"), systemImage: "calendar")
                 VStack(spacing: 0) {
-                    ForEach(lines) { line in
-                        Button {
-                            if let decision = line.decision {
-                                deciding = decision
-                            } else if let id = line.eventID {
-                                openEvent = model.event(id: id)
-                            }
-                        } label: {
-                            DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
-                        }
-                        .buttonStyle(.plain)
-                        .allowsHitTesting(line.isActionable)
-                    }
+                    ActionableDayLines(model: model, lines: lines, done: done, openEvent: $openEvent, deciding: $deciding)
                 }
             }
         }

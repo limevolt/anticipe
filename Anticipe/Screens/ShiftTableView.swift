@@ -57,7 +57,8 @@ struct ShiftTableView: View {
 
     private func cell(_ row: Row, _ leg: Leg) -> some View {
         let rule = LegRule(row.day, leg, hours: row.shift?.hoursKey)
-        let choice = choices[rule] ?? .automatic
+        // The same lookup as the engine: the exact hours, then the general row of that kind of day.
+        let choice = choices[rule] ?? choices[LegRule(row.day, leg)] ?? .automatic
         let automatic = model.automatic(leg, shift: row.shift ?? row.day.sampleShift, afterNight: row.day == .afterNight)
         let shown = choice == .automatic
             ? String(localized: "Auto · \(automatic?.label ?? String(localized: "nobody"))")
@@ -83,7 +84,7 @@ struct ShiftTableView: View {
                     .font(.label)
                     .foregroundStyle(Palette.textSecondary)
                 HStack(spacing: Spacing.xs) {
-                    Text(shown).font(.text).foregroundStyle(choice == .automatic ? Palette.textSecondary : Palette.me)
+                    Text(shown).font(.text).foregroundStyle(choice.color)
                     Image(systemName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(Palette.textSecondary)
                 }
             }
@@ -120,6 +121,16 @@ extension DayKind {
 }
 
 extension LegChoice {
+    /// Periwinkle for you, sand for the other parent, plain text otherwise.
+    var color: Color {
+        switch self {
+        case .me: Person.me.color
+        case .partner: Person.partner.color
+        case .automatic: Palette.textSecondary
+        case .toDecide: Palette.text
+        }
+    }
+
     var label: String {
         switch self {
         case .automatic: String(localized: "Automatic")

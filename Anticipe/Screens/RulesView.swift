@@ -93,18 +93,14 @@ enum RuleText {
         return "\(delays) · \(rule.level.label)"
     }
 
-    /// The sentence that would produce this rule, to edit it by voice or keyboard.
+    /// The sentence that would produce this rule, in the language the parser reads,
+    /// whatever the iPhone's language. The delay is shown next to it, not in it.
     static func sentence(_ rule: Rule) -> String {
-        let trigger = rule.keywords.joined(separator: String(localized: " or "))
-        let step = rule.steps.first
-        let action = step?.action ?? ""
-        let delay = step?.offset.text ?? ""
-        let level = switch rule.level {
-        case .normal: ""
-        case .urgent: String(localized: ", it's urgent")
-        case .alarm: String(localized: ", it's critical")
-        }
-        return String(localized: "When I see \(trigger), remind me to \(action) \(delay)\(level).")
+        Preferences.scheduleSettings().vocabulary.sentence(
+            keywords: rule.keywords,
+            action: rule.steps.first?.action ?? "",
+            level: rule.level
+        )
     }
 }
 
@@ -120,6 +116,8 @@ struct RuleEditorView: View {
     @State private var unit: DelayUnit = .days
     @State private var amount = 1
     @State private var chosenByHand = false
+    /// A delay said in the sentence that the picker cannot show ("the Monday before"): kept as is.
+    @State private var saidWeekday: Offset?
 
     private var parsed: RuleDraft { RuleParser.parse(sentence, vocabulary: Preferences.scheduleSettings().vocabulary) }
 
@@ -131,7 +129,8 @@ struct RuleEditorView: View {
     }
 
     private var offset: Offset {
-        switch unit {
+        if let saidWeekday, !chosenByHand { return saidWeekday }
+        return switch unit {
         case .sameDay: .daysBefore(0)
         case .days: .daysBefore(amount)
         case .weeks: .daysBefore(amount * 7)
@@ -155,18 +154,19 @@ struct RuleEditorView: View {
     /// Follows a delay said in the sentence ("2 weeks before").
     private func follow(_ said: Offset?) {
         guard !chosenByHand, let said else { return }
+        saidWeekday = nil
         switch said {
         case .daysBefore(0): unit = .sameDay
         case let .daysBefore(n) where n % 7 == 0: unit = .weeks; amount = n / 7
         case let .daysBefore(n): unit = .days; amount = n
         case let .monthsBefore(n): unit = .months; amount = n
-        case .weekdayBefore: unit = .days; amount = said.maxDays
+        case .weekdayBefore: saidWeekday = said
         }
     }
 
     /// "When I see <title>, remind me to … the day before": a start for an unknown event.
     static func suggestion(for event: CalendarEvent) -> String {
-        String(localized: "When I see \(event.title), remind me to ")
+        Preferences.scheduleSettings().vocabulary.sentenceStart(keywords: [event.title])
     }
 
     var body: some View {
@@ -276,10 +276,17 @@ struct RuleEditorView: View {
 
     private func save() {
         guard var rule = draft.rule(id: editing?.id ?? "user-\(UUID().uuidString)") else { return }
+        if let editing {
+            // The sentence describes the first step only: keep the others, and what it does not say.
+            rule.steps += editing.steps.dropFirst()
+            rule.isEnabled = editing.isEnabled
+            rule.multiDayOnly = editing.multiDayOnly
+        }
         if let editing, !UserData.userRules.contains(where: { $0.id == editing.id }) {
             // Changing a ready-made rule: keep it, turned off, and save the user's version.
             UserData.setEnabled(false, ruleID: editing.id)
             rule.id = "user-\(UUID().uuidString)"
+            rule.isEnabled = true
         }
         UserData.save(rule)
         model.refresh()

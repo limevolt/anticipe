@@ -2290,6 +2290,26 @@
           }
         }
       }
+    },
+    "No shift found: who does the daycare is not known.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun poste trouvé : on ne sait pas qui fait la crèche."
+          }
+        }
+      }
+    },
+    "Show all calendars": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher tous les calendriers"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

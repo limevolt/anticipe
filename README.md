@@ -7,9 +7,10 @@ insistently if needed, until it is done.
 - **An assistant, not a calendar.** It does not replace your calendar app. It turns your events into
   things to do ("Saint-Nicolas Saturday: buy the gift", "Night shift Tuesday: leave work at 16:30"),
   and every task always says which event it is for.
-- **Notifications first.** You should not have to open the app. Reminders come early (days or even
-  weeks ahead), the evening before, and at the right moment. Each rule sets how insistent it is:
-  Normal, Urgent (repeats until done) or Alarm (rings in silent mode).
+- **Notifications first** (in progress: not scheduled yet). You should not have to open the app.
+  Reminders will come early (days, weeks or months ahead), the evening before, and at the right
+  moment. Each rule sets how insistent it is: Normal, Urgent (repeats until done) or Alarm
+  (rings in silent mode).
 - **Everything stays on the phone.** No account, no server, no analytics. Calendars are read
   read-only, straight from the iOS Calendar.
 - **No AI.** Explicit, predictable, verifiable rules, dictated in one sentence:
