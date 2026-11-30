@@ -1,10 +1,9 @@
-commit: 390b0c4eb292c225dae7a00df403341a65a1c9c1
+commit: 06fbfe435ac1b6d19eef6317770eee4d9597a8a0
 branch: v4-screens
-build: cancelled
+build: skipped
 
 ===== ERRORS / WARNINGS =====
 
 ===== DESIGN SYSTEM =====
-Design system: no issues.
 
 ===== END OF LOG =====
