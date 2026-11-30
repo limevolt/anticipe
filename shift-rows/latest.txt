@@ -1,13 +1,11 @@
-commit: d81e5aebb9ef3965dfa9c3f5d43eacb66412a1d8
+commit: de9d5995780be4da01d760c259a149b0abf3a60b
 branch: shift-rows
-build: failure
+build: success
 
 ===== ERRORS / WARNINGS =====
-Engine/Sources/AnticipeEngine/Missions/ShiftEngine.swift:52:82: error: cannot infer contextual base in reference to member 'automatic'
 
 ===== DESIGN SYSTEM =====
 Design system: no issues.
 
 ===== END OF LOG =====
-Engine/Sources/AnticipeEngine/Missions/ShiftEngine.swift:52:82: error: cannot infer contextual base in reference to member 'automatic'
-** BUILD FAILED **
+** BUILD SUCCEEDED **
