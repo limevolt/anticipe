@@ -271,6 +271,8 @@ struct DayLineRow: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        // The time stays read aloud even when the label above already shows it.
+        .accessibilityValue(showsTime ? "" : line.timeText)
     }
 }
 

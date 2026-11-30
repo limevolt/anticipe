@@ -2781,6 +2781,26 @@
           }
         }
       }
+    },
+    "Day to decide: the evening before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour à décider : la veille au soir"
+          }
+        }
+      }
+    },
+    "Notification at %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification à %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

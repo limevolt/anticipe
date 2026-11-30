@@ -184,7 +184,9 @@ struct PartnerScheduleView: View {
 
             Stepper(value: $settings.undecidedDaysAhead, in: 1...7) {
                 Text(settings.undecidedDaysAhead == 1
-                     ? String(localized: "Day to decide: in the evening recap")
+                     ? (settings.briefEnabled
+                        ? String(localized: "Day to decide: in the evening recap")
+                        : String(localized: "Day to decide: the evening before"))
                      : String(localized: "Day to decide: \(settings.undecidedDaysAhead) days before"))
                     .font(.text)
                     .foregroundStyle(Palette.text)
@@ -395,7 +397,9 @@ struct RuleEditorView: View {
         let settings = Preferences.reminderSettings()
         return offset == .daysBefore(0)
             ? String(localized: "Notification at \(settings.sameDayTime.description), or an hour before an early event.")
-            : String(localized: "Notification at \(settings.taskTime.description), and the evening recap at \(settings.briefTime.description).")
+            : settings.briefEnabled
+                ? String(localized: "Notification at \(settings.taskTime.description), and the evening recap at \(settings.briefTime.description).")
+                : String(localized: "Notification at \(settings.taskTime.description).")
     }
 
     private var levelPicker: some View {
