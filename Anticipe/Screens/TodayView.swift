@@ -1,16 +1,18 @@
 import SwiftUI
+import SwiftData
 import AnticipeEngine
 
-/// "Today" screen (mockup: Main). First version, running on a fictional demo week
-/// until the app reads the Calendar.
+/// "Today" screen (mockup: Main), computed from the iPhone's calendar.
 struct TodayView: View {
     let forecast: Forecast
     let today: LocalDate
-    @State private var done: Set<String> = []
+    @Query private var completed: [CompletedTask]
+    @Environment(\.modelContext) private var context
     /// Tasks put off with "Later": they go to the end of the list instead of disappearing.
     @State private var later: [String] = []
 
     private var agenda: DayAgenda? { forecast.days.first }
+    private var done: Set<String> { Set(completed.map(\.taskID)) }
 
     var body: some View {
         ScrollView {
@@ -40,7 +42,16 @@ struct TodayView: View {
 
     @ViewBuilder
     private func hero(_ plan: DayPlan) -> some View {
-        if let leave = plan.notes.compactMap(\.leaveTime).min() {
+        if let usual = plan.notes.compactMap(\.usualLeaveTime).min(),
+           let latest = plan.notes.compactMap(\.leaveTime).min() {
+            HeroTime(
+                label: String(localized: "Leave work"),
+                systemImage: "rectangle.portrait.and.arrow.right",
+                time: usual.description,
+                detail: String(localized: "At the latest \(latest.description)"),
+                level: .urgent
+            )
+        } else if let leave = plan.notes.compactMap(\.leaveTime).min() {
             HeroTime(
                 label: String(localized: "Leave work"),
                 systemImage: "rectangle.portrait.and.arrow.right",
@@ -51,7 +62,7 @@ struct TodayView: View {
         } else if let first = plan.assignments.first {
             HeroTime(
                 label: first.leg == .dropOff ? String(localized: "Drop-off") : String(localized: "Pick-up"),
-                time: first.by.description,
+                time: first.usual.description,
                 detail: "\(first.missionName) · \(first.person.label)"
             )
         } else {
@@ -104,7 +115,9 @@ struct TodayView: View {
                         .foregroundStyle(Palette.textSecondary)
                 }
                 HStack(spacing: Spacing.s) {
-                    PrimaryButton(title: String(localized: "Done"), systemImage: "checkmark") { done.insert(task.id) }
+                    PrimaryButton(title: String(localized: "Done"), systemImage: "checkmark") {
+                        context.insert(CompletedTask(taskID: task.id))
+                    }
                     SecondaryButton(title: String(localized: "Later")) {
                         later.removeAll { $0 == task.id }
                         later.append(task.id)
@@ -141,6 +154,11 @@ private extension DayNote {
         if case let .leaveWork(at, _) = self { return at }
         return nil
     }
+
+    var usualLeaveTime: TimeOfDay? {
+        if case let .leaveWorkUsually(at) = self { return at }
+        return nil
+    }
 }
 
 private extension DayPlan {
@@ -157,8 +175,8 @@ private extension DayPlan {
     var summary: String? {
         if let mine = assignments.first(where: { $0.person == .me }) {
             return mine.leg == .dropOff
-                ? String(localized: "You drop off at \(mine.by.description)")
-                : String(localized: "You pick up at \(mine.by.description)")
+                ? String(localized: "You drop off at \(mine.usual.description)")
+                : String(localized: "You pick up at \(mine.usual.description)")
         }
         if notes.contains(.youHaveTheChild) { return String(localized: "You have the little one") }
         if missingShift { return String(localized: "Unknown shift") }

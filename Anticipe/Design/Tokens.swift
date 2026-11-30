@@ -6,6 +6,8 @@ import SwiftUI
 enum Palette {
     static let background = Color(hex: 0x0E1218)
     static let surface = Color(hex: 0x171C24)
+    /// Raised tile (onboarding icons).
+    static let surfaceRaised = Color(hex: 0x212733)
     static let separator = Color(hex: 0x1C222B)
     static let border = Color(hex: 0x2E3542)
 
@@ -41,6 +43,7 @@ enum Radius {
     static let chip: CGFloat = 14
     static let button: CGFloat = 16
     static let card: CGFloat = 24
+    static let tile: CGFloat = 24
 }
 
 /// Fixed interface sizes.
@@ -50,6 +53,12 @@ enum Metrics {
     static let buttonHeight: CGFloat = 52
     static let badgeHeight: CGFloat = 28
     static let secondaryButtonWidth: CGFloat = 128
+    static let compactButtonHeight: CGFloat = 44
+    static let iconTile: CGFloat = 88
+    static let iconTileSymbol: CGFloat = 44
+    static let selectionMark: CGFloat = 26
+    static let pageDot: CGFloat = 8
+    static let pageDotActive: CGFloat = 20
     static let iconSmall: CGFloat = 14
     static let iconMedium: CGFloat = 16
     static let iconLarge: CGFloat = 20

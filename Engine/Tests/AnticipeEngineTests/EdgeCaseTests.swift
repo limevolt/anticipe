@@ -90,6 +90,32 @@ final class EdgeCaseTests: XCTestCase {
         XCTAssertTrue(forecast.days.allSatisfy { $0.tasks.isEmpty })
     }
 
+    func testUsualPickUpAddsAnEarlierReminder() {
+        let mission = Mission.daycare(dropOffBy: TimeOfDay(9), pickUpBy: TimeOfDay(18), usualPickUp: TimeOfDay(17, 15), commuteMinutes: 45)
+        let settings = ScheduleSettings(missions: [mission], partnerCalendar: "Partner")
+        let events = [CalendarEvent(id: "p", title: "10-18", start: monday, calendar: "Partner")]
+        let plan = ShiftEngine(settings: settings).plan(monday, events: events)
+        XCTAssertEqual(plan.assignment(.pickUp, mission: "daycare")?.usual, TimeOfDay(17, 15))
+        XCTAssertTrue(plan.notes.contains(.leaveWorkUsually(at: TimeOfDay(16, 30))))
+        XCTAssertTrue(plan.notes.contains(.leaveWork(at: TimeOfDay(17, 15), reason: .pickUp)))
+    }
+
+    func testNoUsualTimeMeansNoExtraReminder() {
+        let events = [CalendarEvent(id: "p", title: "10-18", start: monday, calendar: "Partner")]
+        let plan = engine.plan(monday, events: events)
+        XCTAssertFalse(plan.notes.contains { if case .leaveWorkUsually = $0 { return true } else { return false } })
+    }
+
+    func testUsualDepartureNeverLaterThanAnotherMissionsDeadline() {
+        let daycare = Mission.daycare(usualPickUp: TimeOfDay(17, 15), commuteMinutes: 45)
+        let school = Mission(id: "school", name: "School", dropOffBy: TimeOfDay(8, 30), pickUpBy: TimeOfDay(16), commuteMinutes: 30)
+        let settings = ScheduleSettings(missions: [daycare, school], partnerCalendar: "Partner")
+        let events = [CalendarEvent(id: "p", title: "8-18", start: monday, calendar: "Partner")]
+        let notes = ShiftEngine(settings: settings).plan(monday, events: events).notes
+        XCTAssertTrue(notes.contains(.leaveWork(at: TimeOfDay(15, 30), reason: .pickUp)))
+        XCTAssertFalse(notes.contains { if case .leaveWorkUsually = $0 { return true } else { return false } })
+    }
+
     func testInvalidDatesAreNormalized() {
         XCTAssertEqual(LocalDate(2026, 2, 30), LocalDate(2026, 3, 2))
         XCTAssertEqual(LocalDate(2026, 13, 1), LocalDate(2027, 1, 1))

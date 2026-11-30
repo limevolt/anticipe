@@ -11,7 +11,11 @@ public struct Mission: Hashable, Sendable, Codable, Identifiable {
     public var dropOffBy: TimeOfDay
     /// Latest pick-up time in the evening (closing time).
     public var pickUpBy: TimeOfDay
-    /// Travel time from work to the mission, in minutes.
+    /// Usual drop-off time, if earlier habits differ from the deadline.
+    public var usualDropOff: TimeOfDay?
+    /// Usual pick-up time, if earlier than closing time.
+    public var usualPickUp: TimeOfDay?
+    /// Travel time from work to the mission, in minutes. Use the longest usual trip.
     public var commuteMinutes: Int
 
     public init(
@@ -20,6 +24,8 @@ public struct Mission: Hashable, Sendable, Codable, Identifiable {
         weekdays: Set<Weekday> = Weekday.workweek,
         dropOffBy: TimeOfDay,
         pickUpBy: TimeOfDay,
+        usualDropOff: TimeOfDay? = nil,
+        usualPickUp: TimeOfDay? = nil,
         commuteMinutes: Int
     ) {
         self.id = id
@@ -27,7 +33,22 @@ public struct Mission: Hashable, Sendable, Codable, Identifiable {
         self.weekdays = weekdays
         self.dropOffBy = dropOffBy
         self.pickUpBy = pickUpBy
+        self.usualDropOff = usualDropOff
+        self.usualPickUp = usualPickUp
         self.commuteMinutes = commuteMinutes
+    }
+
+    /// The usual time of a leg, or its deadline when no habit is set.
+    public func usualTime(_ leg: Leg) -> TimeOfDay {
+        switch leg {
+        case .dropOff: usualDropOff ?? dropOffBy
+        case .pickUp: usualPickUp ?? pickUpBy
+        }
+    }
+
+    /// The deadline of a leg.
+    public func deadline(_ leg: Leg) -> TimeOfDay {
+        leg == .dropOff ? dropOffBy : pickUpBy
     }
 
     /// Daycare template, with starting values to adjust in the settings.
@@ -35,6 +56,8 @@ public struct Mission: Hashable, Sendable, Codable, Identifiable {
         name: String = Vocabulary.french.defaultMissionName,
         dropOffBy: TimeOfDay = TimeOfDay(9, 0),
         pickUpBy: TimeOfDay = TimeOfDay(18, 0),
+        usualDropOff: TimeOfDay? = nil,
+        usualPickUp: TimeOfDay? = nil,
         commuteMinutes: Int = 30
     ) -> Mission {
         Mission(
@@ -42,6 +65,8 @@ public struct Mission: Hashable, Sendable, Codable, Identifiable {
             name: name,
             dropOffBy: dropOffBy,
             pickUpBy: pickUpBy,
+            usualDropOff: usualDropOff,
+            usualPickUp: usualPickUp,
             commuteMinutes: commuteMinutes
         )
     }

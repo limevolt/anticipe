@@ -21,12 +21,32 @@
         }
       }
     },
+    "%lld shifts found": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld postes trouvés"
+          }
+        }
+      }
+    },
     "%lld to sort": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld à trier"
+          }
+        }
+      }
+    },
+    "Access denied": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès refusé"
           }
         }
       }
@@ -41,6 +61,36 @@
         }
       }
     },
+    "Allow calendar access": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l'agenda"
+          }
+        }
+      }
+    },
+    "Allow reminders": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser les rappels"
+          }
+        }
+      }
+    },
+    "Anticipe reads the calendar you share with her, and tells you what to do ahead of time.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anticipe lit l'agenda que tu partages avec elle, et te dit quoi faire à l'avance."
+          }
+        }
+      }
+    },
     "Apr.": {
       "localizations": {
         "fr": {
@@ -51,12 +101,42 @@
         }
       }
     },
+    "At the latest %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au plus tard %@"
+          }
+        }
+      }
+    },
     "Aug.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "août"
+          }
+        }
+      }
+    },
+    "Comes back every 10 minutes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revient toutes les 10 min"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
           }
         }
       }
@@ -151,6 +231,26 @@
         }
       }
     },
+    "Her calendar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son agenda"
+          }
+        }
+      }
+    },
+    "Insistent reminders": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rappels insistants"
+          }
+        }
+      }
+    },
     "Jan.": {
       "localizations": {
         "fr": {
@@ -241,12 +341,42 @@
         }
       }
     },
+    "No account, no server, open source": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans compte, sans serveur, open source"
+          }
+        }
+      }
+    },
+    "No calendar found on this iPhone. Add the shared calendar in the Calendar app, then try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun agenda sur cet iPhone. Ajoute l'agenda partagé dans l'app Calendrier, puis réessaie."
+          }
+        }
+      }
+    },
     "Normal": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Normal"
+          }
+        }
+      }
+    },
+    "Nothing leaves this phone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne quitte ce téléphone"
           }
         }
       }
@@ -291,6 +421,16 @@
         }
       }
     },
+    "Open Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages"
+          }
+        }
+      }
+    },
     "Pick-up": {
       "localizations": {
         "fr": {
@@ -307,6 +447,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Récup"
+          }
+        }
+      }
+    },
+    "Reminds you to prepare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te rappelle de préparer"
+          }
+        }
+      }
+    },
+    "Rings even in silent mode": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonne même en silencieux"
           }
         }
       }
@@ -331,12 +491,42 @@
         }
       }
     },
+    "Settings › Anticipe › Calendars": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages › Anticipe › Calendriers"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
     "Sunday": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Dimanche"
+          }
+        }
+      }
+    },
+    "Three levels, so you never forget again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trois niveaux, pour ne plus rien oublier."
           }
         }
       }
@@ -357,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aujourd'hui"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
           }
         }
       }
@@ -397,6 +597,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mercredi"
+          }
+        }
+      }
+    },
+    "Where does she write down her shifts?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où note-t-elle ses horaires ?"
+          }
+        }
+      }
+    },
+    "Without a calendar, there is nothing to remind you of. Allow it in Settings, and Anticipe will pick up from here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans agenda, rien à rappeler. Autorise-le dans Réglages, Anticipe reprendra ici."
           }
         }
       }
@@ -447,6 +667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu récupères %@"
+          }
+        }
+      }
+    },
+    "Your calendar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton agenda"
           }
         }
       }
