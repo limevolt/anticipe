@@ -12,6 +12,7 @@ struct TodayView: View {
     /// Tasks put off with "Later": they go to the end of the list instead of disappearing.
     @State private var later: [String] = []
     @State private var openEvent: CalendarEvent?
+    @State private var deciding: LegDecision?
     @State private var sorting = false
 
     private var forecast: Forecast? { model.forecast }
@@ -52,6 +53,7 @@ struct TodayView: View {
                 .padding(.vertical, Spacing.xxl)
             }
             .background(Palette.background)
+            .modifier(DayLineActions(model: model, openEvent: $openEvent, deciding: $deciding))
             .sheet(item: $openEvent) { event in
                 EventDetailView(model: model, event: event)
             }
@@ -102,12 +104,16 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     ForEach(lines) { line in
                         Button {
-                            if let id = line.eventID { openEvent = model.event(id: id) }
+                            if let decision = line.decision {
+                                deciding = decision
+                            } else if let id = line.eventID {
+                                openEvent = model.event(id: id)
+                            }
                         } label: {
                             DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
                         }
                         .buttonStyle(.plain)
-                        .disabled(line.eventID == nil)
+                        .disabled(!line.isActionable)
                     }
                 }
             }

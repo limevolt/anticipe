@@ -44,6 +44,8 @@ public struct DayPlan: Hashable, Sendable, Codable {
     public let notes: [DayNote]
     /// A mission day with no known shift: we don't know who does what.
     public let missingShift: Bool
+    /// Legs set "to decide" in the shift table and not yet decided for that day.
+    public var undecided: [UndecidedLeg] = []
     /// Events read as shifts, cancellations or evenings out (they are not "to sort").
     public let consumedEventIDs: Set<String>
 
@@ -69,4 +71,13 @@ public struct AssignmentOverride: Hashable, Sendable, Codable {
         self.leg = leg
         self.person = person
     }
+}
+
+/// A leg nobody is set for yet: the two of you have to agree.
+public struct UndecidedLeg: Hashable, Sendable, Codable {
+    public let missionID: String
+    public let missionName: String
+    public let leg: Leg
+    public let by: TimeOfDay
+    public let usual: TimeOfDay
 }

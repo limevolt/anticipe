@@ -42,12 +42,30 @@ public struct ShiftEngine: Sendable {
         let missingShift = !active.isEmpty && shift == nil && !backFromNight
 
         var assignments: [Assignment] = []
+        var undecided: [UndecidedLeg] = []
         for mission in active {
             for leg in [Leg.dropOff, .pickUp] {
                 let forced = overrides.last {
                     $0.date == date && $0.missionID == mission.id && $0.leg == leg
                 }
-                let person = forced?.person ?? decide(leg, mission: mission, shift: shift, backFromNight: backFromNight)
+                let kind = Self.dayKind(leg, shift: shift, backFromNight: backFromNight)
+                let choice = kind.flatMap { settings.legChoices[LegRule($0, leg)] } ?? .automatic
+                if forced == nil, choice == .toDecide {
+                    undecided.append(UndecidedLeg(
+                        missionID: mission.id,
+                        missionName: mission.name,
+                        leg: leg,
+                        by: mission.deadline(leg),
+                        usual: mission.usualTime(leg)
+                    ))
+                    continue
+                }
+                let chosen: Person? = switch choice {
+                case .me: .me
+                case .partner: .partner
+                case .automatic, .toDecide: nil
+                }
+                let person = forced?.person ?? chosen ?? decide(leg, mission: mission, shift: shift, backFromNight: backFromNight)
                 guard let person else { continue }
                 assignments.append(Assignment(
                     missionID: mission.id,
@@ -68,7 +86,7 @@ public struct ShiftEngine: Sendable {
             evenings: partnerEvenings(on: date, in: partnerEvents, parser: parser, consumed: &consumed)
         )
 
-        return DayPlan(
+        var plan = DayPlan(
             date: date,
             shift: shift,
             cancelledMissions: cancelled,
@@ -77,6 +95,19 @@ public struct ShiftEngine: Sendable {
             missingShift: missingShift,
             consumedEventIDs: consumed
         )
+        plan.undecided = undecided
+        return plan
+    }
+
+    /// Which row of the shift table applies to a leg: the morning after a night wins for the drop-off.
+    static func dayKind(_ leg: Leg, shift: Shift?, backFromNight: Bool) -> DayKind? {
+        if backFromNight, leg == .dropOff || shift == nil { return .afterNight }
+        guard let shift else { return nil }
+        switch shift.kind {
+        case .work: return shift.isNight ? .night : .day
+        case .recovery: return .recovery
+        case .dayOff: return .dayOff
+        }
     }
 
     public func plan(

@@ -15,6 +15,8 @@ struct DayLine: Identifiable {
     var person: Person?
     var eventID: String?
     var taskID: String?
+    /// A drop-off or pick-up the user can settle or change for this day.
+    var decision: LegDecision?
 
     /// The time, or a word when there is none: all-day events, tasks of the day.
     var timeText: String {
@@ -29,6 +31,21 @@ struct DayLine: Identifiable {
         case .task: "checkmark.circle"
         case .evening: "moon"
         }
+    }
+}
+
+/// One leg of one day, to decide or change by hand.
+struct LegDecision: Identifiable, Hashable {
+    let missionID: String
+    let leg: Leg
+    let date: LocalDate
+    let isUndecided: Bool
+    var id: String { "\(missionID)-\(leg.rawValue)-\(date)" }
+
+    var question: String {
+        leg == .dropOff
+            ? String(localized: "Who drops off the little one?")
+            : String(localized: "Who picks up the little one?")
     }
 }
 
@@ -64,7 +81,21 @@ extension AppModel {
                     title: title,
                     detail: shiftCause ?? a.missionName,
                     kind: .deduced,
-                    person: a.person
+                    person: a.person,
+                    decision: LegDecision(missionID: a.missionID, leg: a.leg, date: date, isUndecided: false)
+                ))
+            }
+            for u in plan.undecided {
+                lines.append(DayLine(
+                    id: "undecided-\(u.missionID)-\(u.leg.rawValue)",
+                    time: u.usual,
+                    title: u.leg == .dropOff
+                        ? String(localized: "Who drops off the little one? To decide")
+                        : String(localized: "Who picks up the little one? To decide"),
+                    detail: String(localized: "Agree with \(Person.partner.label), then tap to choose."),
+                    kind: .deduced,
+                    level: .urgent,
+                    decision: LegDecision(missionID: u.missionID, leg: u.leg, date: date, isUndecided: true)
                 ))
             }
             for (index, note) in plan.notes.enumerated() {
@@ -121,6 +152,9 @@ extension AppModel {
         }
         if let plan = agenda?.plan, plan.isAloneEvening {
             parts.append(String(localized: "You are alone with the little one tonight."))
+        }
+        if let plan = agenda?.plan, !plan.undecided.isEmpty {
+            parts.append(String(localized: "Who does the daycare is still to decide."))
         }
         if let plan = agenda?.plan, !plan.cancelledMissions.isEmpty {
             parts.append(String(localized: "No daycare today."))
@@ -228,4 +262,34 @@ struct DayLineRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
+}
+
+/// Taps on a day line: open its event, or settle who does a leg that day.
+struct DayLineActions: ViewModifier {
+    let model: AppModel
+    @Binding var openEvent: CalendarEvent?
+    @Binding var deciding: LegDecision?
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            deciding?.question ?? "",
+            isPresented: Binding(get: { deciding != nil }, set: { if !$0 { deciding = nil } }),
+            titleVisibility: .visible,
+            presenting: deciding
+        ) { decision in
+            Button(String(localized: "Me")) { model.decide(decision.leg, mission: decision.missionID, on: decision.date, person: .me) }
+            Button(Person.partner.label) { model.decide(decision.leg, mission: decision.missionID, on: decision.date, person: .partner) }
+            if !decision.isUndecided {
+                Button(String(localized: "As in the shift table")) {
+                    model.decide(decision.leg, mission: decision.missionID, on: decision.date, person: nil)
+                }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        }
+    }
+}
+
+extension DayLine {
+    /// Whether tapping the line does something.
+    var isActionable: Bool { eventID != nil || decision != nil }
 }
