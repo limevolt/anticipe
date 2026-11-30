@@ -29,7 +29,7 @@ struct RulesView: View {
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.xxl)
             }
-            .background(Palette.background)
+            .background(Palette.background.ignoresSafeArea())
             .sheet(isPresented: $adding) {
                 RuleEditorView(model: model, sentence: "")
             }
@@ -191,12 +191,13 @@ struct RuleEditorView: View {
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.xxl)
             }
-            .background(Palette.background)
+            .background(Palette.background.ignoresSafeArea())
             .onAppear {
                 focused = editing == nil
                 follow(parsed.offset ?? editing?.steps.first?.offset)
             }
             .onChange(of: parsed.offset) { _, said in follow(said) }
+            .presentationBackground(Palette.background)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Cancel")) { dismiss() }

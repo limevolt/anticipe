@@ -26,6 +26,7 @@ struct EventDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xxl) {
                     header
+                    consequences
                     tasksSection
                     origin
                     if tasks.isEmpty {
@@ -38,12 +39,13 @@ struct EventDetailView: View {
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.xxl)
             }
-            .background(Palette.background)
+            .background(Palette.background.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Close")) { dismiss() }
                 }
             }
+            .presentationBackground(Palette.background)
             .sheet(isPresented: $showsCalendarEvent) {
                 if let ekEvent = model.reader.ekEvent(for: event) {
                     CalendarEventSheet(event: ekEvent, store: model.reader.eventStore)
@@ -81,6 +83,21 @@ struct EventDetailView: View {
         parts.append(event.startTime?.description ?? String(localized: "all day"))
         if let calendar = model.reader.calendarTitle(event.calendar) { parts.append(calendar) }
         return parts.joined(separator: " · ")
+    }
+
+    /// For a shift or a "no daycare" day: what it changes for you, with the times.
+    @ViewBuilder
+    private var consequences: some View {
+        let day = model.forecast?.days.first { $0.plan.date == event.start }
+        if let day, day.plan.consumedEventIDs.contains(event.id) {
+            let lines = model.lines(on: event.start, agenda: day).filter { $0.kind == .deduced || $0.kind == .evening }
+            if !lines.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    SectionLabel(text: String(localized: "What it changes for you"), systemImage: "link")
+                    ForEach(lines) { DayLineRow(line: $0) }
+                }
+            }
+        }
     }
 
     @ViewBuilder
