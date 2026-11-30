@@ -56,9 +56,11 @@ extension AppModel {
             case nil: String(localized: "For the usual pick-up time")
             }
 
-        case let .dropOff(_, assignment):
+        case let .leg(_, assignment):
             content.categoryIdentifier = NotificationCategory.day
-            content.title = String(localized: "You drop off the little one")
+            content.title = assignment.leg == .dropOff
+                ? String(localized: "You drop off the little one")
+                : String(localized: "You pick up the little one")
             content.body = String(localized: "Around \(assignment.usual.description), before \(assignment.by.description).")
         }
         return content

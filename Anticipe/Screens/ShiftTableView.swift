@@ -34,7 +34,7 @@ struct ShiftTableView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            SectionLabel(text: String(localized: "Work shifts of \(Person.partner.label)"), systemImage: "person.2")
+            SectionLabel(text: String(localized: "Who does the daycare"), systemImage: "person.2")
             ForEach(rows) { row in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(row.sentence)

@@ -2006,7 +2006,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Journée"
+            "value": "Toute la journée"
           }
         }
       }
@@ -2648,6 +2648,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Urgent : relance toutes les 10 min, 6 fois, puis encore plus tard jusqu'à « Fait »."
+          }
+        }
+      }
+    },
+    "The ones you said or typed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celles que tu as dites ou tapées"
+          }
+        }
+      }
+    },
+    "Shifts of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horaires de %@"
+          }
+        }
+      }
+    },
+    "Who does the daycare, and when I remind you": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui fait la crèche, et quand je te préviens"
+          }
+        }
+      }
+    },
+    "Birthdays, trips, appointments…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anniversaires, voyages, rendez-vous…"
+          }
+        }
+      }
+    },
+    "No rule yet. Add one by saying it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de règle. Ajoute-en une en la disant."
+          }
+        }
+      }
+    },
+    "When I remind you": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand je te préviens"
+          }
+        }
+      }
+    },
+    "Evening recap of tomorrow": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récap du soir pour demain"
+          }
+        }
+      }
+    },
+    "At": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À"
+          }
+        }
+      }
+    },
+    "Who drops off and picks up, when to leave work, what to prepare.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui dépose et qui récupère, quand quitter le boulot, quoi préparer."
+          }
+        }
+      }
+    },
+    "Day to decide: in the evening recap": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour à décider : dans le récap du soir"
+          }
+        }
+      }
+    },
+    "Day to decide: %lld days before": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour à décider : %lld jours avant"
+          }
+        }
+      }
+    },
+    "15 minutes before, then on time. Your drop-offs and pick-ups: 30 minutes before.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 min avant, puis à l'heure. Tes déposes et récupérations : 30 min avant."
+          }
+        }
+      }
+    },
+    "Who does the daycare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui fait la crèche"
           }
         }
       }

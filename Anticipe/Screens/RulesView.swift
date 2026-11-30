@@ -1,14 +1,16 @@
 import SwiftUI
 import AnticipeEngine
 
-/// "Rules" (mockup v4: V4Regles): what the app watches for, written as sentences.
-/// Main action: add a rule by saying it (keyboard dictation).
+/// "Rules" (mockup v4: V4Regles): what the app watches for. Main action: add a rule by saying it
+/// (keyboard dictation). Then three menus, each opening its own page: my rules, the shifts of the
+/// other parent, the ready-made rules.
 struct RulesView: View {
     let model: AppModel
     @State private var adding = false
-    @State private var editing: Rule?
 
     private var userRuleIDs: Set<String> { Set(UserData.userRules.map(\.id)) }
+    private var myRules: [Rule] { model.rules.filter { userRuleIDs.contains($0.id) } }
+    private var readyMade: [Rule] { model.rules.filter { !userRuleIDs.contains($0.id) } }
 
     var body: some View {
         NavigationStack {
@@ -23,9 +25,38 @@ struct RulesView: View {
                             .font(.detail)
                             .foregroundStyle(Palette.textSecondary)
                     }
-                    ShiftTableView(model: model)
-                    section(String(localized: "My rules"), model.rules.filter { userRuleIDs.contains($0.id) })
-                    section(String(localized: "Ready-made rules"), model.rules.filter { !userRuleIDs.contains($0.id) })
+                    VStack(spacing: 0) {
+                        NavigationLink {
+                            RuleListView(model: model, title: String(localized: "My rules"), userRules: true)
+                        } label: {
+                            ListRow(
+                                title: String(localized: "My rules"),
+                                detail: String(localized: "The ones you said or typed"),
+                                trailing: "\(myRules.filter(\.isEnabled).count)",
+                                systemImage: "person"
+                            )
+                        }
+                        NavigationLink {
+                            PartnerScheduleView(model: model)
+                        } label: {
+                            ListRow(
+                                title: String(localized: "Shifts of \(Person.partner.label)"),
+                                detail: String(localized: "Who does the daycare, and when I remind you"),
+                                systemImage: "person.2"
+                            )
+                        }
+                        NavigationLink {
+                            RuleListView(model: model, title: String(localized: "Ready-made rules"), userRules: false)
+                        } label: {
+                            ListRow(
+                                title: String(localized: "Ready-made rules"),
+                                detail: String(localized: "Birthdays, trips, appointments…"),
+                                trailing: "\(readyMade.filter(\.isEnabled).count)",
+                                systemImage: "list.bullet"
+                            )
+                        }
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.xxl)
@@ -34,17 +65,30 @@ struct RulesView: View {
             .sheet(isPresented: $adding) {
                 RuleEditorView(model: model, sentence: "")
             }
-            .sheet(item: $editing) { rule in
-                RuleEditorView(model: model, sentence: RuleText.sentence(rule), editing: rule)
-            }
         }
     }
+}
 
-    @ViewBuilder
-    private func section(_ title: String, _ rules: [Rule]) -> some View {
-        if !rules.isEmpty {
+/// One list of rules (mine, or the ready-made ones): tap to change, switch to turn off.
+struct RuleListView: View {
+    let model: AppModel
+    let title: String
+    let userRules: Bool
+    @State private var editing: Rule?
+
+    private var rules: [Rule] {
+        let mine = Set(UserData.userRules.map(\.id))
+        return model.rules.filter { mine.contains($0.id) == userRules }
+    }
+
+    var body: some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                SectionLabel(text: title, systemImage: "list.bullet")
+                if rules.isEmpty {
+                    Text(String(localized: "No rule yet. Add one by saying it."))
+                        .font(.detail)
+                        .foregroundStyle(Palette.textSecondary)
+                }
                 ForEach(rules) { rule in
                     HStack(spacing: Spacing.m) {
                         Button { editing = rule } label: {
@@ -74,7 +118,102 @@ struct RulesView: View {
                     .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
                 }
             }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.xxl)
         }
+        .background(Palette.background.ignoresSafeArea())
+        .navigationTitle(title)
+        .sheet(item: $editing) { rule in
+            RuleEditorView(model: model, sentence: RuleText.sentence(rule), editing: rule)
+        }
+    }
+}
+
+/// The other parent's shifts: who drops off and picks up for each kind of day, and how
+/// I remind you of it.
+struct PartnerScheduleView: View {
+    let model: AppModel
+    @State private var settings = Preferences.reminderSettings()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xxl) {
+                remindersSection
+                ShiftTableView(model: model)
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.xxl)
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .navigationTitle(String(localized: "Shifts of \(Person.partner.label)"))
+        .onChange(of: settings) { _, value in
+            let defaults = UserDefaults.standard
+            defaults.set(value.undecidedDaysAhead, forKey: PreferenceKey.undecidedDaysAhead)
+            defaults.set(value.briefEnabled, forKey: PreferenceKey.briefEnabled)
+            defaults.set(value.briefTime.minutes, forKey: PreferenceKey.briefTime)
+            defaults.set(value.leaveWorkLevel.rawValue, forKey: PreferenceKey.leaveWorkLevel)
+            model.refresh()
+        }
+    }
+
+    private var remindersSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            SectionLabel(text: String(localized: "When I remind you"), systemImage: "bell")
+
+            Toggle(isOn: $settings.briefEnabled) {
+                Text(String(localized: "Evening recap of tomorrow")).font(.text).foregroundStyle(Palette.text)
+            }
+            .tint(Palette.me)
+            .frame(minHeight: Metrics.buttonHeight)
+            if settings.briefEnabled {
+                DatePicker(
+                    String(localized: "At"),
+                    selection: Binding(
+                        get: { settings.briefTime.date },
+                        set: { settings.briefTime = TimeOfDay(date: $0) }
+                    ),
+                    displayedComponents: .hourAndMinute
+                )
+                .font(.text)
+                .foregroundStyle(Palette.text)
+                .frame(minHeight: Metrics.buttonHeight)
+            }
+            Text(String(localized: "Who drops off and picks up, when to leave work, what to prepare."))
+                .font(.detail)
+                .foregroundStyle(Palette.textSecondary)
+
+            Stepper(value: $settings.undecidedDaysAhead, in: 1...7) {
+                Text(settings.undecidedDaysAhead == 1
+                     ? String(localized: "Day to decide: in the evening recap")
+                     : String(localized: "Day to decide: \(settings.undecidedDaysAhead) days before"))
+                    .font(.text)
+                    .foregroundStyle(Palette.text)
+            }
+            .frame(minHeight: Metrics.buttonHeight)
+
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(String(localized: "Leave work")).font(.text).foregroundStyle(Palette.text)
+                Picker(String(localized: "Leave work"), selection: $settings.leaveWorkLevel) {
+                    ForEach(AlertLevel.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Text(String(localized: "15 minutes before, then on time. Your drop-offs and pick-ups: 30 minutes before."))
+                    .font(.detail)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+        }
+    }
+}
+
+private extension TimeOfDay {
+    /// Today at this time, for the time picker.
+    var date: Date {
+        Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
+    }
+
+    init(date: Date) {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        self.init(parts.hour ?? 0, parts.minute ?? 0)
     }
 }
 
@@ -253,7 +392,7 @@ struct RuleEditorView: View {
 
     /// At what time the notification comes, as the reminder planner does it.
     private var reminderTime: String {
-        let settings = ReminderSettings()
+        let settings = Preferences.reminderSettings()
         return offset == .daysBefore(0)
             ? String(localized: "Notification at \(settings.sameDayTime.description), or an hour before an early event.")
             : String(localized: "Notification at \(settings.taskTime.description), and the evening recap at \(settings.briefTime.description).")

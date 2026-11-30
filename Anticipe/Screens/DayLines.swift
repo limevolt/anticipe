@@ -237,16 +237,20 @@ enum NoteText {
 struct DayLineRow: View {
     let line: DayLine
     var done = false
+    /// Off when the line above already says it ("All day" once for all the all-day events).
+    var showsTime = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Label {
-                Text(line.timeText).monospacedDigit()
-            } icon: {
-                Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
+            if showsTime {
+                Label {
+                    Text(line.timeText).monospacedDigit()
+                } icon: {
+                    Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
+                }
+                .font(.label)
+                .foregroundStyle(Palette.textSecondary)
             }
-            .font(.label)
-            .foregroundStyle(Palette.textSecondary)
             Text(line.title)
                 .font(.text)
                 .foregroundStyle(done ? Palette.textSecondary : Palette.text)
@@ -310,8 +314,12 @@ struct ActionableDayLines: View {
     @Binding var deciding: LegDecision?
 
     var body: some View {
-        ForEach(lines) { line in
-            let row = DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
+        ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+            let row = DayLineRow(
+                line: line,
+                done: line.taskID.map(done.contains) ?? false,
+                showsTime: index == 0 || lines[index - 1].timeText != line.timeText
+            )
             if line.isActionable {
                 Button {
                     if let decision = line.decision {
