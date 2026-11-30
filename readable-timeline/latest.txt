@@ -1,4 +1,4 @@
-commit: 6ed177132be9c6df06fb6dfaf4625b374d4f30ad
+commit: d34bf27303ab4341d935b9cebb07ba1ec8b56dc8
 branch: readable-timeline
 build: success
 
