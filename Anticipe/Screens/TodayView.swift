@@ -6,6 +6,8 @@ import AnticipeEngine
 struct TodayView: View {
     let forecast: Forecast
     let today: LocalDate
+    let model: AppModel
+    @State private var showsSettings = false
     @Query private var completed: [CompletedTask]
     @Environment(\.modelContext) private var context
     /// Tasks put off with "Later": they go to the end of the list instead of disappearing.
@@ -17,7 +19,18 @@ struct TodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xxl) {
-                SectionLabel(text: DateText.long(today))
+                HStack {
+                    SectionLabel(text: DateText.long(today))
+                    Spacer()
+                    Button {
+                        showsSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(width: Metrics.minTarget, height: Metrics.minTarget)
+                    }
+                    .accessibilityLabel(String(localized: "Settings"))
+                }
                 if let agenda {
                     hero(agenda.plan)
                     whoDoesWhat(agenda.plan)
@@ -36,6 +49,9 @@ struct TodayView: View {
             .padding(.vertical, Spacing.xxl)
         }
         .background(Palette.background)
+        .sheet(isPresented: $showsSettings) {
+            SettingsView(model: model)
+        }
     }
 
     // MARK: - Sections
