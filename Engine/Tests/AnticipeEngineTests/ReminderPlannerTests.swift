@@ -150,6 +150,38 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(undecided.map(\.fire), [Moment(monday, TimeOfDay(20, 0)), Moment(monday.adding(days: 1), TimeOfDay(20, 0))])
     }
 
+    func testUndecidedFollowsTheSettings() {
+        let thursday = monday.adding(days: 3)
+        let leg = UndecidedLeg(missionID: "daycare", missionName: "Daycare", leg: .pickUp, by: TimeOfDay(18, 0), usual: TimeOfDay(17, 0))
+        var plan = DayPlan(date: thursday, shift: nil, cancelledMissions: [], assignments: [], notes: [],
+                           missingShift: false, consumedEventIDs: [])
+        plan.undecided = [leg]
+        let forecast = Forecast(days: [emptyDay(thursday, plan: plan)], overdue: [], unsorted: [])
+        func fires(_ settings: ReminderSettings) -> [Moment] {
+            ReminderPlanner(settings: settings).reminders(for: forecast, now: now)
+                .filter { if case .undecided = $0.kind { true } else { false } }.map(\.fire)
+        }
+        // Recap only.
+        XCTAssertEqual(fires(ReminderSettings(undecidedDaysAhead: 1)), [])
+        // No recap: the evening before is announced instead.
+        XCTAssertEqual(fires(ReminderSettings(briefEnabled: false, undecidedDaysAhead: 2)),
+                       [Moment(monday.adding(days: 1), TimeOfDay(20, 0)), Moment(monday.adding(days: 2), TimeOfDay(20, 0))])
+        let briefs = ReminderPlanner(settings: ReminderSettings(briefEnabled: false)).reminders(for: forecast, now: now)
+            .filter { if case .brief = $0.kind { true } else { false } }
+        XCTAssertTrue(briefs.isEmpty)
+    }
+
+    func testLeaveWorkLevelFollowsTheSettings() {
+        let tuesday = monday.adding(days: 1)
+        let plan = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [],
+                           notes: [.leaveWork(at: TimeOfDay(16, 30), reason: .pickUp)],
+                           missingShift: false, consumedEventIDs: [])
+        let forecast = Forecast(days: [emptyDay(tuesday, plan: plan)], overdue: [], unsorted: [])
+        let leave = ReminderPlanner(settings: ReminderSettings(leaveWorkLevel: .normal)).reminders(for: forecast, now: now)
+            .filter { if case .leaveWork = $0.kind { true } else { false } }
+        XCTAssertEqual(Set(leave.map(\.level)), [.normal])
+    }
+
     func testLeaveWorkWarnsAheadThenOnTime() {
         let tuesday = monday.adding(days: 1)
         let plan = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [],
@@ -191,8 +223,26 @@ final class ReminderPlannerTests: XCTestCase {
         let plan = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [mine, theirs], notes: [],
                            missingShift: false, consumedEventIDs: [])
         let forecast = Forecast(days: [emptyDay(tuesday, plan: plan)], overdue: [], unsorted: [])
-        let legs = planner.reminders(for: forecast, now: now).filter { if case .dropOff = $0.kind { true } else { false } }
+        let legs = planner.reminders(for: forecast, now: now).filter { if case .leg = $0.kind { true } else { false } }
         XCTAssertEqual(legs.map(\.fire), [Moment(tuesday, TimeOfDay(8, 0))])
+    }
+
+    func testMyPickUpIsRemindedWhenNoLeaveWorkTimeSaysIt() {
+        let tuesday = monday.adding(days: 1)
+        let pickUp = Assignment(missionID: "daycare", missionName: "Daycare", leg: .pickUp, person: .me,
+                                by: TimeOfDay(18, 0), usual: TimeOfDay(17, 0), isOverride: true)
+        let free = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [pickUp], notes: [],
+                           missingShift: false, consumedEventIDs: [])
+        let legs = planner.reminders(for: Forecast(days: [emptyDay(tuesday, plan: free)], overdue: [], unsorted: []), now: now)
+            .filter { if case .leg = $0.kind { true } else { false } }
+        XCTAssertEqual(legs.map(\.fire), [Moment(tuesday, TimeOfDay(16, 30))])
+
+        let atWork = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [pickUp],
+                             notes: [.leaveWork(at: TimeOfDay(16, 30), reason: .pickUp)],
+                             missingShift: false, consumedEventIDs: [])
+        let none = planner.reminders(for: Forecast(days: [emptyDay(tuesday, plan: atWork)], overdue: [], unsorted: []), now: now)
+            .filter { if case .leg = $0.kind { true } else { false } }
+        XCTAssertTrue(none.isEmpty)
     }
 
     func testNearestRemindersWinWithinTheLimit() {

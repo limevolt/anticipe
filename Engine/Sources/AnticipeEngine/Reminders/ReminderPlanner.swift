@@ -33,16 +33,19 @@ public struct ReminderSettings: Hashable, Sendable {
     public var taskTime: TimeOfDay
     /// Time of the reminder for a task due the day of the event.
     public var sameDayTime: TimeOfDay
-    /// The evening recap of tomorrow.
+    /// The evening recap of tomorrow, if wanted.
     public var briefTime: TimeOfDay
+    public var briefEnabled: Bool
     /// Urgent: minutes between two reminders, and how many reminders at most.
     public var urgentEvery: Int
     public var urgentCount: Int
-    /// Warning before leaving work, in minutes.
+    /// Warning before leaving work, in minutes, and how insistent.
     public var leaveWorkLead: Int
-    /// Warning before a drop-off you do, in minutes.
+    public var leaveWorkLevel: AlertLevel
+    /// Warning before a drop-off or pick-up you do, in minutes.
     public var dropOffLead: Int
-    /// A leg still to decide is announced this many days ahead (then every evening until decided).
+    /// A leg still to decide is announced this many days ahead, every evening until the recap
+    /// of the day before (1: the recap only).
     public var undecidedDaysAhead: Int
     /// iOS keeps 64 pending notifications per app: the nearest ones win.
     public var limit: Int
@@ -51,9 +54,11 @@ public struct ReminderSettings: Hashable, Sendable {
         taskTime: TimeOfDay = TimeOfDay(20, 0),
         sameDayTime: TimeOfDay = TimeOfDay(8, 0),
         briefTime: TimeOfDay = TimeOfDay(20, 30),
+        briefEnabled: Bool = true,
         urgentEvery: Int = 10,
         urgentCount: Int = 6,
         leaveWorkLead: Int = 15,
+        leaveWorkLevel: AlertLevel = .alarm,
         dropOffLead: Int = 30,
         undecidedDaysAhead: Int = 3,
         limit: Int = 60
@@ -61,9 +66,11 @@ public struct ReminderSettings: Hashable, Sendable {
         self.taskTime = taskTime
         self.sameDayTime = sameDayTime
         self.briefTime = briefTime
+        self.briefEnabled = briefEnabled
         self.urgentEvery = urgentEvery
         self.urgentCount = urgentCount
         self.leaveWorkLead = leaveWorkLead
+        self.leaveWorkLevel = leaveWorkLevel
         self.dropOffLead = dropOffLead
         self.undecidedDaysAhead = undecidedDaysAhead
         self.limit = limit
@@ -81,8 +88,8 @@ public struct Reminder: Hashable, Sendable, Identifiable {
         case undecided(LocalDate, [UndecidedLeg], daysLeft: Int)
         /// Time to leave work.
         case leaveWork(LocalDate, at: TimeOfDay, reason: DayNote.Reason?)
-        /// A drop-off you do that morning.
-        case dropOff(LocalDate, Assignment)
+        /// A drop-off or pick-up you do that day.
+        case leg(LocalDate, Assignment)
     }
 
     /// Unique per notification.
@@ -108,7 +115,7 @@ public struct Reminder: Hashable, Sendable, Identifiable {
         switch kind {
         case let .task(task, _, _): task.eventDate
         case let .brief(agenda): agenda.plan.date
-        case let .undecided(date, _, _), let .leaveWork(date, _, _), let .dropOff(date, _): date
+        case let .undecided(date, _, _), let .leaveWork(date, _, _), let .leg(date, _): date
         }
     }
 }
@@ -235,18 +242,19 @@ public struct ReminderPlanner: Sendable {
         var reminders: [Reminder] = []
 
         // The evening before: tomorrow in a few words.
-        reminders.append(Reminder(
+        if settings.briefEnabled { reminders.append(Reminder(
             id: "brief|\(date)",
             thread: "brief",
             fire: Moment(date.adding(days: -1), settings.briefTime),
             level: .normal,
             kind: .brief(agenda)
-        ))
+        )) }
 
         // A leg to decide: a few days ahead, every evening, until the evening recap takes over.
         if !plan.undecided.isEmpty {
-            let ahead = max(settings.undecidedDaysAhead, 2)
-            for daysLeft in stride(from: ahead, through: 2, by: -1) {
+            // Without the recap, the evening before is announced too.
+            let last = settings.briefEnabled ? 2 : 1
+            for daysLeft in stride(from: settings.undecidedDaysAhead, through: last, by: -1) {
                 reminders.append(Reminder(
                     id: "undecided|\(date)|\(daysLeft)",
                     thread: "day|\(date)",
@@ -257,14 +265,22 @@ public struct ReminderPlanner: Sendable {
             }
         }
 
-        // The day itself: the drop-off you do, and when to leave work.
-        for assignment in plan.assignments where assignment.person == .me && assignment.leg == .dropOff {
+        // The day itself: the legs you do, and when to leave work. A pick-up already announced
+        // by "leave work" is not announced twice.
+        let leavesWork = plan.notes.contains { note in
+            switch note {
+            case .leaveWork, .leaveWorkUsually: true
+            default: false
+            }
+        }
+        for assignment in plan.assignments where assignment.person == .me {
+            if assignment.leg == .pickUp, leavesWork { continue }
             reminders.append(Reminder(
-                id: "dropOff|\(date)|\(assignment.missionID)",
+                id: "\(assignment.leg.rawValue)|\(date)|\(assignment.missionID)",
                 thread: "day|\(date)",
                 fire: Moment(date, assignment.usual).adding(minutes: -settings.dropOffLead),
                 level: .normal,
-                kind: .dropOff(date, assignment)
+                kind: .leg(date, assignment)
             ))
         }
         for (index, note) in plan.notes.enumerated() {
@@ -276,7 +292,7 @@ public struct ReminderPlanner: Sendable {
                         id: "leave|\(date)|\(index)|\(step)",
                         thread: "day|\(date)",
                         fire: Moment(date, at).adding(minutes: -lead),
-                        level: .alarm,
+                        level: settings.leaveWorkLevel,
                         kind: .leaveWork(date, at: at, reason: reason)
                     ))
                 }

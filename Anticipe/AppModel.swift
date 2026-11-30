@@ -107,8 +107,10 @@ final class AppModel {
         if snoozes.count != UserData.snoozes.count { UserData.snoozes = snoozes }
         let done = Store.doneTaskIDs()
         // The limit applies after empty recaps are dropped, so later reminders fill their places.
-        let limit = ReminderSettings().limit
-        let planner = ReminderPlanner(settings: ReminderSettings(limit: Int.max))
+        var settings = Preferences.reminderSettings()
+        let limit = settings.limit
+        settings.limit = Int.max
+        let planner = ReminderPlanner(settings: settings)
         let reminders = planner.reminders(for: forecast, now: now, done: done, snoozed: snoozes)
         var batch: [UNNotificationRequest] = []
         for reminder in reminders where batch.count < limit {

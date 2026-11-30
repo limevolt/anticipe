@@ -11,11 +11,33 @@ enum PreferenceKey {
     static let usualDropOff = "mission.usualDropOff"
     static let usualPickUp = "mission.usualPickUp"
     static let commuteMinutes = "mission.commuteMinutes"
+    static let undecidedDaysAhead = "reminders.undecidedDaysAhead"
+    static let briefEnabled = "reminders.briefEnabled"
+    static let briefTime = "reminders.briefTime"
+    static let leaveWorkLevel = "reminders.leaveWorkLevel"
 }
 
 /// Builds the engine settings from the stored preferences. Times are stored as minutes since midnight;
 /// a missing value falls back to the engine defaults.
 enum Preferences {
+    /// When and how insistently the shifts are reminded; missing values keep the engine defaults.
+    static func reminderSettings(_ defaults: UserDefaults = .standard) -> ReminderSettings {
+        var settings = ReminderSettings()
+        if defaults.object(forKey: PreferenceKey.undecidedDaysAhead) != nil {
+            settings.undecidedDaysAhead = defaults.integer(forKey: PreferenceKey.undecidedDaysAhead)
+        }
+        if defaults.object(forKey: PreferenceKey.briefEnabled) != nil {
+            settings.briefEnabled = defaults.bool(forKey: PreferenceKey.briefEnabled)
+        }
+        if defaults.object(forKey: PreferenceKey.briefTime) != nil {
+            settings.briefTime = TimeOfDay(minutes: defaults.integer(forKey: PreferenceKey.briefTime))
+        }
+        if let raw = defaults.string(forKey: PreferenceKey.leaveWorkLevel), let level = AlertLevel(rawValue: raw) {
+            settings.leaveWorkLevel = level
+        }
+        return settings
+    }
+
     static func scheduleSettings(_ defaults: UserDefaults = .standard) -> ScheduleSettings {
         let template = Mission.daycare()
         func time(_ key: String) -> TimeOfDay? {
