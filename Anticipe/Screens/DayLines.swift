@@ -90,9 +90,9 @@ extension AppModel {
                     id: "undecided-\(u.missionID)-\(u.leg.rawValue)",
                     time: u.usual,
                     title: u.leg == .dropOff
-                        ? String(localized: "Who drops off the little one? To decide")
-                        : String(localized: "Who picks up the little one? To decide"),
-                    detail: String(localized: "Agree with \(Person.partner.label), then tap to choose."),
+                        ? String(localized: "Who drops off the little one?")
+                        : String(localized: "Who picks up the little one?"),
+                    detail: String(localized: "To decide with \(Person.partner.label). Tap to choose."),
                     kind: .deduced,
                     level: .urgent,
                     decision: LegDecision(missionID: u.missionID, leg: u.leg, date: date, isUndecided: true)
@@ -110,7 +110,7 @@ extension AppModel {
                     kind: .deduced
                 ))
             }
-            if plan.missingShift {
+            if plan.missingShift, !plan.bothLegsKnown {
                 lines.append(DayLine(
                     id: "missing-shift",
                     time: nil,
@@ -152,6 +152,9 @@ extension AppModel {
         }
         if let plan = agenda?.plan, plan.isAloneEvening {
             parts.append(String(localized: "You are alone with the little one tonight."))
+        }
+        if let plan = agenda?.plan, plan.missingShift, !plan.bothLegsKnown {
+            parts.append(String(localized: "No shift found: who does the daycare is not known."))
         }
         if let plan = agenda?.plan, !plan.undecided.isEmpty {
             parts.append(String(localized: "Who does the daycare is still to decide."))
@@ -229,35 +232,38 @@ enum NoteText {
     }
 }
 
-/// One timeline row: time, symbol, title, cause or event, optional level badge.
+/// One timeline row, full width so the text can breathe: a small line with the time and symbol,
+/// then the title, its cause or event, and the level badge under the text.
 struct DayLineRow: View {
     let line: DayLine
     var done = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            Text(line.timeText)
-                .font(.detail)
-                .monospacedDigit()
-                .foregroundStyle(Palette.textSecondary)
-                .frame(width: Metrics.timeColumn, alignment: .leading)
-            Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
-                .foregroundStyle(Palette.textSecondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(line.title)
-                    .font(.text)
-                    .foregroundStyle(done ? Palette.textSecondary : Palette.text)
-                    .strikethrough(done)
-                if let detail = line.detail {
-                    Text(detail).font(.detail).foregroundStyle(Palette.textSecondary)
-                }
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Label {
+                Text(line.timeText).monospacedDigit()
+            } icon: {
+                Image(systemName: done ? "checkmark.circle.fill" : line.systemImage)
             }
-            Spacer(minLength: Spacing.s)
-            LevelBadge(level: line.level)
+            .font(.label)
+            .foregroundStyle(Palette.textSecondary)
+            Text(line.title)
+                .font(.text)
+                .foregroundStyle(done ? Palette.textSecondary : Palette.text)
+                .strikethrough(done)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail = line.detail {
+                Text(detail)
+                    .font(.detail)
+                    .foregroundStyle(Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if line.level != .normal {
+                LevelBadge(level: line.level).padding(.top, Spacing.xxs)
+            }
         }
-        .padding(.vertical, Spacing.s)
-        .frame(minHeight: Metrics.buttonHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Spacing.m)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: 1) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -292,4 +298,41 @@ struct DayLineActions: ViewModifier {
 extension DayLine {
     /// Whether tapping the line does something.
     var isActionable: Bool { eventID != nil || decision != nil }
+}
+
+/// A list of day lines where tapping opens the event or settles a leg. Shared by Today,
+/// Upcoming and the event detail, so every timeline behaves the same.
+struct ActionableDayLines: View {
+    let model: AppModel
+    let lines: [DayLine]
+    let done: Set<String>
+    @Binding var openEvent: CalendarEvent?
+    @Binding var deciding: LegDecision?
+
+    var body: some View {
+        ForEach(lines) { line in
+            let row = DayLineRow(line: line, done: line.taskID.map(done.contains) ?? false)
+            if line.isActionable {
+                Button {
+                    if let decision = line.decision {
+                        deciding = decision
+                    } else if let id = line.eventID {
+                        openEvent = model.event(id: id)
+                    }
+                } label: {
+                    row
+                }
+                .buttonStyle(.plain)
+            } else {
+                row
+            }
+        }
+    }
+}
+
+extension DayPlan {
+    /// Someone is known for both the drop-off and the pick-up (by the table or by hand).
+    var bothLegsKnown: Bool {
+        Set(assignments.map(\.leg)).count == 2
+    }
 }

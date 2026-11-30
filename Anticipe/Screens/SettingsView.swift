@@ -169,10 +169,13 @@ struct ShiftsSettingsView: View {
     @State private var calendars: [CalendarReader.CalendarInfo] = []
     @State private var shiftCounts: [String: Int] = [:]
 
-    /// Calendars with shifts first, then the others.
+    @State private var showsAllCalendars = false
+
+    /// Calendars with shifts first; the others only on request, to keep the list short.
     private var candidates: [CalendarReader.CalendarInfo] {
-        calendars.sorted { shiftCounts[$0.id, default: 0] > shiftCounts[$1.id, default: 0] }
-            .filter { shiftCounts[$0.id, default: 0] > 0 || $0.id == partnerCalendarID }
+        let sorted = calendars.sorted { shiftCounts[$0.id, default: 0] > shiftCounts[$1.id, default: 0] }
+        if showsAllCalendars { return sorted }
+        return sorted.filter { shiftCounts[$0.id, default: 0] > 0 || $0.id == partnerCalendarID }
     }
 
     var body: some View {
@@ -209,6 +212,12 @@ struct ShiftsSettingsView: View {
                             partnerCalendarID = calendar.id
                             model.refresh()
                         }
+                    }
+                    if !showsAllCalendars {
+                        Button(String(localized: "Show all calendars")) { showsAllCalendars = true }
+                            .font(.text)
+                            .foregroundStyle(Palette.me)
+                            .frame(minHeight: Metrics.minTarget)
                     }
                 }
 

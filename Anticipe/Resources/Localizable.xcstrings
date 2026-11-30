@@ -2280,6 +2280,46 @@
           }
         }
       }
+    },
+    "To decide with %@. Tap to choose.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À décider avec %@. Touche pour choisir."
+          }
+        }
+      }
+    },
+    "No shift found: who does the daycare is not known.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun poste trouvé : on ne sait pas qui fait la crèche."
+          }
+        }
+      }
+    },
+    "Show all calendars": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher tous les calendriers"
+          }
+        }
+      }
+    },
+    "As said: %@. Pick below to change it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme dicté : %@. Choisis ci-dessous pour changer."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

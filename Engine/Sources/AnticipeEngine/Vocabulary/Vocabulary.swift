@@ -80,4 +80,23 @@ public struct Vocabulary: Sendable {
         self.defaultMissionName = defaultMissionName
         self.defaultRules = defaultRules
     }
+
+    /// The beginning of a dictated rule in this language: "When I see <keywords>, remind me to ".
+    public func sentenceStart(keywords: [String]) -> String {
+        let trigger = triggerMarkers.first ?? ""
+        let action = actionMarkers.first ?? ""
+        let separator = keywordSeparators.first ?? ", "
+        return "\(trigger.prefix(1).uppercased())\(trigger.dropFirst()) \(keywords.joined(separator: separator)), \(action) "
+    }
+
+    /// A whole rule as a sentence this vocabulary's parser reads back: trigger, action, level.
+    /// The delay is left out: it is chosen next to the sentence.
+    public func sentence(keywords: [String], action: String, level: AlertLevel) -> String {
+        let vowels: Set<Character> = ["a", "e", "i", "o", "u", "y", "h", "é", "è", "à", "â", "ê", "î", "ô", "û"]
+        let elided = actionLinks.first { $0.hasSuffix("'") }
+        let plain = actionLinks.first { !$0.hasSuffix("'") } ?? ""
+        let link = action.first.map { vowels.contains(Character($0.lowercased())) } == true ? (elided ?? plain) : plain
+        let marker = level == .normal ? nil : levelMarkers.first { $0.level == level }?.phrase
+        return sentenceStart(keywords: keywords) + link + action + (marker.map { ", \($0)" } ?? "") + "."
+    }
 }
