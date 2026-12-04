@@ -74,19 +74,23 @@ public struct ShiftParser: Sendable {
     /// with the event's own start and end ("Work", 18:00 to 08:00 the next day is a night shift).
     public func parse(_ event: CalendarEvent) -> Shift? {
         if let shift = parse(event.title) { return shift }
-        guard let start = event.startTime, let end = event.endTime, start != end else { return nil }
-        // Ending before it starts on the same day cannot be a shift.
-        if event.end == event.start, end < start { return nil }
+        // An end time before the start can only be the next day (18:00 to 00:00 or 08:00);
+        // equal times are a full day (08:00 to 08:00 the next day), never an empty event.
+        guard let start = event.startTime, let end = event.endTime,
+              start != end || event.end > event.start
+        else { return nil }
         var words = TextNormalizer.words(event.title)
-        var isRemote = false
-        if words.count > 1, Set(remotePrefixes.flatMap(TextNormalizer.words)).contains(words[0]) {
-            isRemote = true
-            words.removeFirst()
-        } else if words.count > 1, Self.isPlaceCode(event.title) {
-            words.removeFirst()
-        }
+        let isRemote = words.count > 1 && isRemotePrefix(words[0])
+        if isRemote || (words.count > 1 && Self.isPlaceCode(event.title)) { words.removeFirst() }
         guard words.count == 1, isWorkWord(words[0]) else { return nil }
-        return Shift(kind: .work(start: start, end: end), isRemote: isRemote)
+        // Ending at midnight is the end of the day, as "14-24" in a title: not a night shift.
+        let close = end == TimeOfDay(0, 0) && start != end ? TimeOfDay(23, 59) : end
+        return Shift(kind: .work(start: start, end: close), isRemote: isRemote)
+    }
+
+    /// A remote-location prefix, compared in folded form ("far" for "FAR").
+    private func isRemotePrefix(_ word: String) -> Bool {
+        remotePrefixes.contains { TextNormalizer.words($0).contains(word) }
     }
 
     private func isWorkWord(_ word: String) -> Bool {
@@ -97,12 +101,8 @@ public struct ShiftParser: Sendable {
         var words = TextNormalizer.words(title)
         guard !words.isEmpty else { return nil }
 
-        var isRemote = false
-        let prefixes = Set(remotePrefixes.flatMap(TextNormalizer.words))
-        if words.count > 1, prefixes.contains(words[0]) {
-            isRemote = true
-            words.removeFirst()
-        }
+        let isRemote = words.count > 1 && isRemotePrefix(words[0])
+        if isRemote { words.removeFirst() }
 
         if words.count == 1 {
             // Configured words may be written with accents or capitals: compare folded forms.

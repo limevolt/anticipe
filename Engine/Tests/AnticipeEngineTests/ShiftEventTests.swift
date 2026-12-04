@@ -25,6 +25,15 @@ final class ShiftEventTests: XCTestCase {
         XCTAssertEqual(shift?.isNight, true)
     }
 
+    func testWorkWordEndingAtMidnightOrAFullDay() {
+        // Read from the Calendar, an event ending at midnight ends the same (inclusive) day.
+        // Ending at midnight closes the day, like "14-24" in a title.
+        XCTAssertEqual(parser.parse(event("Travail", TimeOfDay(18), TimeOfDay(0)))?.kind,
+                       .work(start: TimeOfDay(18), end: TimeOfDay(23, 59)))
+        XCTAssertEqual(parser.parse(event("Garde", TimeOfDay(8), TimeOfDay(8), nextDay: true))?.isNight, true)
+        XCTAssertNil(parser.parse(event("Travail", TimeOfDay(8), TimeOfDay(8))))
+    }
+
     func testRemoteWorkWord() {
         XCTAssertEqual(parser.parse(event("FAR travail", TimeOfDay(18), TimeOfDay(8), nextDay: true))?.isRemote, true)
     }
