@@ -1,18 +1,12 @@
-commit: 7ccd3bb900c5a2904d32b762e60d49a664d2a1b6
-TestFlight build: 13
-archive: success
-upload: success
+commit: 6fa8078269c50aa21d5a48d8ec974e69966de20b
+TestFlight build: 14
+archive: skipped
+upload: skipped
 
 ===== PROFILE =====
 Certificate found (DISTRIBUTION)
-Profile ready: Anticipe TestFlight com.limevolt.anticipe
+error: App Store Connect API GET /bundleIds/5LB69P378C/bundleIdCapabilities -> 400 A given parameter is not allowed for this request: The parameter 'limit' can not be used with this request : This relationship does not support this parameter.
 
 ===== ARCHIVE =====
-** ARCHIVE SUCCEEDED **
 
 ===== UPLOAD =====
-** EXPORT SUCCEEDED **
-2026-11-30 14:32:16.415 xcodebuild[3143:19335] Progress 100%: Uploaded package is processing.
-2026-11-30 14:32:16.420 xcodebuild[3143:19335] Progress 100%: Upload succeeded.
-Uploaded Anticipe
-warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
