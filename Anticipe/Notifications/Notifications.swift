@@ -129,10 +129,15 @@ enum BackgroundRefresh {
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
             let box = Box(value: task)
-            Task { @MainActor in
+            let work = Task { @MainActor in
                 await AppModel.shared.refreshNow()
                 submit()
-                box.value.setTaskCompleted(success: true)
+                box.value.setTaskCompleted(success: !Task.isCancelled)
+            }
+            // Without this, iOS kills the app when the time it granted runs out.
+            task.expirationHandler = {
+                work.cancel()
+                box.value.setTaskCompleted(success: false)
             }
         }
     }

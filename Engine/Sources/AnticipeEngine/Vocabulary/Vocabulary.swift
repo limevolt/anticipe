@@ -12,6 +12,10 @@ public struct Vocabulary: Sendable {
     public var recoveryWords: [String]
     /// Single-word titles for a day off.
     public var dayOffWords: [String]
+    /// Titles meaning "at work" ("Work"): the shift hours are then the event's own start and end.
+    public var workWords: [String]
+    /// Words that may stand between the two times of a shift ("8h to 18h").
+    public var rangeWords: [String]
     /// Prefix that cancels a mission for the day: "<prefix> <mission name>".
     public var cancelPrefix: String
 
@@ -48,6 +52,8 @@ public struct Vocabulary: Sendable {
     public init(
         recoveryWords: [String],
         dayOffWords: [String],
+        workWords: [String] = [],
+        rangeWords: [String] = [],
         cancelPrefix: String,
         triggerMarkers: [String],
         actionMarkers: [String],
@@ -65,6 +71,8 @@ public struct Vocabulary: Sendable {
     ) {
         self.recoveryWords = recoveryWords
         self.dayOffWords = dayOffWords
+        self.workWords = workWords
+        self.rangeWords = rangeWords
         self.cancelPrefix = cancelPrefix
         self.triggerMarkers = triggerMarkers
         self.actionMarkers = actionMarkers

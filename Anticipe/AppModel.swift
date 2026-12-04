@@ -177,7 +177,7 @@ final class AppModel {
         let parser = ShiftParser(remotePrefixes: schedule.remotePrefixes, vocabulary: schedule.vocabulary)
         var known = Dictionary(UserData.knownShifts.compactMap { s in s.hoursKey.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
         for event in events where schedule.partnerCalendar == nil || event.calendar == schedule.partnerCalendar {
-            if let shift = parser.parse(event.title), let key = shift.hoursKey, known[key] == nil {
+            if let shift = parser.parse(event), let key = shift.hoursKey, known[key] == nil {
                 known[key] = Shift(kind: shift.kind)
             }
         }
@@ -253,7 +253,7 @@ final class AppModel {
         let consumed = Set(forecast?.days.flatMap(\.plan.consumedEventIDs) ?? [])
         return reader.rawEvents(from: today, through: today.adding(days: days)).map { raw in
             let reading: EventReading
-            if parser.parse(raw.event.title) != nil {
+            if parser.parse(raw.event) != nil {
                 reading = raw.event.calendar == schedule.partnerCalendar ? .shift : .shiftElsewhere
             } else if consumed.contains(raw.event.id) {
                 reading = .shift
@@ -271,7 +271,7 @@ final class AppModel {
     func shiftCounts() -> [String: Int] {
         let parser = ShiftParser(remotePrefixes: Preferences.scheduleSettings().remotePrefixes)
         var counts: [String: Int] = [:]
-        for event in reader.events(from: today, through: today.adding(days: 30)) where parser.parse(event.title) != nil {
+        for event in reader.events(from: today, through: today.adding(days: 30)) where parser.parse(event) != nil {
             if let calendar = event.calendar { counts[calendar, default: 0] += 1 }
         }
         return counts

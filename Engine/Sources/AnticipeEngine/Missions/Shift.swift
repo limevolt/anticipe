@@ -52,17 +52,45 @@ public struct Shift: Hashable, Sendable, Codable {
     }
 }
 
-/// Recognizes shifts in titles: "8-18", "10h30-18", "18-8", a recovery or day-off word,
-/// with an optional remote-location prefix ("FAR 18-8").
+/// Recognizes shifts in titles: "8-18", "10h30-18", "8h to 18h", "18-8", a recovery or day-off word,
+/// with an optional remote-location prefix ("FAR 18-8"). A timed event titled with a work word
+/// ("Work", 8:00 to 18:00) is a shift too, with the event's own hours.
 public struct ShiftParser: Sendable {
     public var remotePrefixes: [String]
     public var recoveryWords: [String]
     public var dayOffWords: [String]
+    public var workWords: [String]
+    public var rangeWords: [String]
 
     public init(remotePrefixes: [String] = [], vocabulary: Vocabulary = .french) {
         self.remotePrefixes = remotePrefixes
         self.recoveryWords = vocabulary.recoveryWords
         self.dayOffWords = vocabulary.dayOffWords
+        self.workWords = vocabulary.workWords
+        self.rangeWords = vocabulary.rangeWords
+    }
+
+    /// The shift an event stands for: hours written in the title first, then a work word
+    /// with the event's own start and end ("Work", 18:00 to 08:00 the next day is a night shift).
+    public func parse(_ event: CalendarEvent) -> Shift? {
+        if let shift = parse(event.title) { return shift }
+        guard let start = event.startTime, let end = event.endTime, start != end else { return nil }
+        // Ending before it starts on the same day cannot be a shift.
+        if event.end == event.start, end < start { return nil }
+        var words = TextNormalizer.words(event.title)
+        var isRemote = false
+        if words.count > 1, Set(remotePrefixes.flatMap(TextNormalizer.words)).contains(words[0]) {
+            isRemote = true
+            words.removeFirst()
+        } else if words.count > 1, Self.isPlaceCode(event.title) {
+            words.removeFirst()
+        }
+        guard words.count == 1, isWorkWord(words[0]) else { return nil }
+        return Shift(kind: .work(start: start, end: end), isRemote: isRemote)
+    }
+
+    private func isWorkWord(_ word: String) -> Bool {
+        workWords.contains { TextNormalizer.words($0) == [word] }
     }
 
     public func parse(_ title: String) -> Shift? {
@@ -95,7 +123,12 @@ public struct ShiftParser: Sendable {
             // A workplace code in capitals before the hours ("MLE 10-18"): a shift at a usual place.
             tokens.removeFirst()
         }
-        let compact = tokens.joined()
+        // A work word around the hours says nothing more ("Work 8-18", "8-18 work").
+        if tokens.count > 1, isWorkWord(String(tokens[0])) { tokens.removeFirst() }
+        if tokens.count > 1, let last = tokens.last, isWorkWord(String(last)) { tokens.removeLast() }
+        // "8h to 18h": the word between the two times stands for the dash.
+        let ranges = Set(rangeWords.map(TextNormalizer.fold))
+        let compact = tokens.map { ranges.contains(String($0)) ? "-" : String($0) }.joined()
         let parts = compact.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 2,
               let start = Self.time(String(parts[0])),

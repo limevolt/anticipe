@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepares TestFlight signing through the App Store Connect API.
 
-  - creates the app identifier if it is missing;
+  - creates the app identifier if it is missing, with the capabilities the app uses;
   - recreates an "App Store" profile linked to the imported distribution certificate;
   - installs the profile for Xcode.
 Writes the profile name to $GITHUB_ENV (APP_PROFILE).
@@ -79,6 +79,18 @@ def bundle_id(identifier, name):
     return res["data"]["id"]
 
 
+def enable_capability(bid, kind):
+    """Turns a capability on for the App ID (needed before the profile carries the entitlement)."""
+    res = call("GET", f"/bundleIds/{bid}/bundleIdCapabilities?limit=200")
+    if any(c["attributes"].get("capabilityType") == kind for c in res.get("data", [])):
+        return
+    print(f"Enabling capability {kind}")
+    call("POST", "/bundleIdCapabilities", {"data": {
+        "type": "bundleIdCapabilities",
+        "attributes": {"capabilityType": kind},
+        "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
+
+
 def fresh_profile(name, bid, cert):
     old = call("GET", f"/profiles?filter[name]={urllib.parse.quote(name)}&limit=200")
     for p in old.get("data", []):
@@ -105,6 +117,8 @@ def main():
     cert, kind = certificate_id(serial)
     print(f"Certificate found ({kind})")
     bid = bundle_id(app_id, "Anticipe")
+    # Keep in step with the entitlements in project.yml.
+    enable_capability(bid, "USERNOTIFICATIONS_TIMESENSITIVE")
     name = f"Anticipe TestFlight {app_id}"
     fresh_profile(name, bid, cert)
     with open(os.environ["GITHUB_ENV"], "a") as f:

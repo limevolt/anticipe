@@ -193,15 +193,15 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(leave.first?.level, .alarm)
     }
 
-    func testUsualLeaveWorkWarnsOnceAhead() {
+    func testUsualLeaveWorkWarnsAheadThenOnTime() {
         let tuesday = monday.adding(days: 1)
         let plan = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [],
                            notes: [.leaveWorkUsually(at: TimeOfDay(17, 0))],
                            missingShift: false, consumedEventIDs: [])
         let forecast = Forecast(days: [emptyDay(tuesday, plan: plan)], overdue: [], unsorted: [])
         let leave = planner.reminders(for: forecast, now: now).filter { if case .leaveWork = $0.kind { true } else { false } }
-        XCTAssertEqual(leave.map(\.fire), [Moment(tuesday, TimeOfDay(16, 45))])
-        XCTAssertEqual(leave.first?.level, .normal)
+        XCTAssertEqual(leave.map(\.fire), [Moment(tuesday, TimeOfDay(16, 45)), Moment(tuesday, TimeOfDay(17, 0))])
+        XCTAssertEqual(Set(leave.map(\.level)), [.alarm])
     }
 
     func testLeaveWorkJustAfterMidnightIsWarnedTheDayBefore() {
@@ -224,7 +224,8 @@ final class ReminderPlannerTests: XCTestCase {
                            missingShift: false, consumedEventIDs: [])
         let forecast = Forecast(days: [emptyDay(tuesday, plan: plan)], overdue: [], unsorted: [])
         let legs = planner.reminders(for: forecast, now: now).filter { if case .leg = $0.kind { true } else { false } }
-        XCTAssertEqual(legs.map(\.fire), [Moment(tuesday, TimeOfDay(8, 0))])
+        XCTAssertEqual(legs.map(\.fire), [Moment(tuesday, TimeOfDay(8, 0)), Moment(tuesday, TimeOfDay(8, 30))])
+        XCTAssertEqual(Set(legs.map(\.level)), [.alarm])
     }
 
     func testMyPickUpIsRemindedWhenNoLeaveWorkTimeSaysIt() {
@@ -235,7 +236,7 @@ final class ReminderPlannerTests: XCTestCase {
                            missingShift: false, consumedEventIDs: [])
         let legs = planner.reminders(for: Forecast(days: [emptyDay(tuesday, plan: free)], overdue: [], unsorted: []), now: now)
             .filter { if case .leg = $0.kind { true } else { false } }
-        XCTAssertEqual(legs.map(\.fire), [Moment(tuesday, TimeOfDay(16, 30))])
+        XCTAssertEqual(legs.map(\.fire), [Moment(tuesday, TimeOfDay(16, 30)), Moment(tuesday, TimeOfDay(17, 0))])
 
         let atWork = DayPlan(date: tuesday, shift: nil, cancelledMissions: [], assignments: [pickUp],
                              notes: [.leaveWork(at: TimeOfDay(16, 30), reason: .pickUp)],

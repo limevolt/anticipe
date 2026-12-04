@@ -7,11 +7,12 @@ import AnticipeEngine
 @MainActor
 enum Store {
     static let container: ModelContainer = {
-        do {
-            return try ModelContainer(for: CompletedTask.self)
-        } catch {
-            fatalError("Local store unavailable: \(error)")
-        }
+        if let container = try? ModelContainer(for: CompletedTask.self) { return container }
+        // The file cannot be opened (still locked, damaged): keep the app running on a store
+        // in memory rather than crashing; "done" marks are then kept until the app closes.
+        let memory = ModelConfiguration(isStoredInMemoryOnly: true)
+        if let container = try? ModelContainer(for: CompletedTask.self, configurations: memory) { return container }
+        fatalError("Local store unavailable")
     }()
 
     static var context: ModelContext { container.mainContext }

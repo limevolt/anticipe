@@ -232,7 +232,7 @@ public struct ShiftEngine: Sendable {
         parser: ShiftParser
     ) -> (shift: Shift, eventID: String)? {
         for event in events where event.covers(date) {
-            guard let shift = parser.parse(event.title) else { continue }
+            guard let shift = parser.parse(event) else { continue }
             // A day off or recovery can span several days; a work shift is read on the day it starts.
             if event.start == date || !shift.isWork { return (shift, event.id) }
         }
@@ -250,7 +250,7 @@ public struct ShiftEngine: Sendable {
         guard settings.partnerCalendar != nil else { return [] }
         var times: [TimeOfDay?] = []
         for event in events where event.start == date && !consumed.contains(event.id) {
-            guard parser.parse(event.title) == nil else { continue }
+            guard parser.parse(event) == nil else { continue }
             let time = event.startTime ?? Self.timeInTitle(event.title)
             if let time, time >= settings.eveningStartsAt {
                 times.append(time)

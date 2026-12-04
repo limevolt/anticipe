@@ -36,6 +36,12 @@ targets:
       - path: Anticipe
     dependencies:
       - package: AnticipeEngine
+    # Time Sensitive: drop-off, pick-up and leave-work reminders break through Focus and
+    # stay on the lock screen. The capability is enabled on the App ID by asc_profiles.py.
+    entitlements:
+      path: Anticipe/Anticipe.entitlements
+      properties:
+        com.apple.developer.usernotifications.time-sensitive: true
     info:
       path: Anticipe/Info.plist
       properties:

@@ -45,11 +45,9 @@ final class CalendarReader {
 
     /// Asks for full read access (the system prompt only shows once).
     func requestAccess() async -> Access {
-        let granted: Bool = await withCheckedContinuation { continuation in
-            store.requestFullAccessToEvents { granted, _ in
-                continuation.resume(returning: granted)
-            }
-        }
+        // The async form: a completion handler would run on a background queue, which Swift 6
+        // traps when the closure was formed on the main actor.
+        let granted = (try? await store.requestFullAccessToEvents()) ?? false
         // A store created before access was granted can keep seeing an empty calendar.
         if granted { store.reset() }
         return granted ? .granted : .denied
@@ -137,6 +135,11 @@ final class CalendarReader {
             let c = calendar.dateComponents([.hour, .minute], from: startDate)
             return TimeOfDay(c.hour ?? 0, c.minute ?? 0)
         }()
+        // The real end (not shifted to the previous day): "Work" 18:00 to 08:00 the next day.
+        let endTime: TimeOfDay? = event.isAllDay ? nil : {
+            let c = calendar.dateComponents([.hour, .minute], from: event.endDate)
+            return TimeOfDay(c.hour ?? 0, c.minute ?? 0)
+        }()
         // A recurring event shares one identifier across occurrences: add the occurrence start
         // so each occurrence keeps its own tasks and "done" state, stable across refreshes.
         let occurrence = Int(startDate.timeIntervalSince1970)
@@ -146,6 +149,7 @@ final class CalendarReader {
             start: LocalDate(startDate, calendar: calendar),
             end: LocalDate(endDate, calendar: calendar),
             startTime: startTime,
+            endTime: endTime,
             calendar: event.calendar?.calendarIdentifier
         )
     }
