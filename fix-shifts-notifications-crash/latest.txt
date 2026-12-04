@@ -1,0 +1,11 @@
+commit: 84e8196121662d7fd1a24a831319fd6a79e31cac
+branch: fix/shifts-notifications-crash
+build: success
+
+===== ERRORS / WARNINGS =====
+
+===== DESIGN SYSTEM =====
+Design system: no issues.
+
+===== END OF LOG =====
+** BUILD SUCCEEDED **
