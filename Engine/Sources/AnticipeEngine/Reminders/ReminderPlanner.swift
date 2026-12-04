@@ -275,39 +275,45 @@ public struct ReminderPlanner: Sendable {
         }
         for assignment in plan.assignments where assignment.person == .me {
             if assignment.leg == .pickUp, leavesWork { continue }
-            reminders.append(Reminder(
-                id: "\(assignment.leg.rawValue)|\(date)|\(assignment.missionID)",
-                thread: "day|\(date)",
-                fire: Moment(date, assignment.usual).adding(minutes: -settings.dropOffLead),
-                level: .normal,
+            // Missing it is not an option: as insistent as leaving work, ahead then on time.
+            reminders += aheadThenOnTime(
+                id: "\(assignment.leg.rawValue)|\(date)|\(assignment.missionID)", date: date,
+                at: assignment.usual, lead: settings.dropOffLead, level: settings.leaveWorkLevel,
                 kind: .leg(date, assignment)
-            ))
+            )
         }
         for (index, note) in plan.notes.enumerated() {
             switch note {
             case let .leaveWork(at, reason):
-                // Warned ahead, then at the time itself.
-                for (step, lead) in [settings.leaveWorkLead, 0].enumerated() {
-                    reminders.append(Reminder(
-                        id: "leave|\(date)|\(index)|\(step)",
-                        thread: "day|\(date)",
-                        fire: Moment(date, at).adding(minutes: -lead),
-                        level: settings.leaveWorkLevel,
-                        kind: .leaveWork(date, at: at, reason: reason)
-                    ))
-                }
+                reminders += aheadThenOnTime(
+                    id: "leave|\(date)|\(index)", date: date, at: at, lead: settings.leaveWorkLead,
+                    level: settings.leaveWorkLevel, kind: .leaveWork(date, at: at, reason: reason)
+                )
             case let .leaveWorkUsually(at):
-                reminders.append(Reminder(
-                    id: "leave|\(date)|\(index)|0",
-                    thread: "day|\(date)",
-                    fire: Moment(date, at).adding(minutes: -settings.leaveWorkLead),
-                    level: .normal,
-                    kind: .leaveWork(date, at: at, reason: nil)
-                ))
+                // The time actually used: as insistent as the latest departure, which stays as a last call.
+                reminders += aheadThenOnTime(
+                    id: "leave|\(date)|\(index)", date: date, at: at, lead: settings.leaveWorkLead,
+                    level: settings.leaveWorkLevel, kind: .leaveWork(date, at: at, reason: nil)
+                )
             default:
                 break
             }
         }
         return reminders.filter { $0.fire > now }
+    }
+
+    /// A moment of the day warned `lead` minutes ahead, then at the time itself.
+    private func aheadThenOnTime(
+        id: String, date: LocalDate, at time: TimeOfDay, lead: Int, level: AlertLevel, kind: Reminder.Kind
+    ) -> [Reminder] {
+        [lead, 0].enumerated().map { step, minutes in
+            Reminder(
+                id: "\(id)|\(step)",
+                thread: "day|\(date)",
+                fire: Moment(date, time).adding(minutes: -minutes),
+                level: level,
+                kind: kind
+            )
+        }
     }
 }

@@ -4,6 +4,8 @@ extension Vocabulary {
     public static let french = Vocabulary(
         recoveryWords: ["recup", "recuperation"],
         dayOffWords: ["conge", "conges", "vacances", "off"],
+        workWords: ["travail", "boulot", "taf", "job", "poste", "service", "garde", "shift"],
+        rangeWords: ["a", "au", "jusqu'a"],
         cancelPrefix: "pas de",
         triggerMarkers: [
             "quand je vois", "quand il y a", "quand j'ai", "si je vois", "chaque fois que je vois",

@@ -129,11 +129,15 @@ enum BackgroundRefresh {
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
             let box = Box(value: task)
-            Task { @MainActor in
+            let work = Task { @MainActor in
+                // Completes only once the notifications are replaced, so iOS never suspends
+                // the app halfway through.
                 await AppModel.shared.refreshNow()
                 submit()
-                box.value.setTaskCompleted(success: true)
+                box.value.setTaskCompleted(success: !Task.isCancelled)
             }
+            // Time is running out: stop what can stop; the work above still reports completion.
+            task.expirationHandler = { work.cancel() }
         }
     }
 

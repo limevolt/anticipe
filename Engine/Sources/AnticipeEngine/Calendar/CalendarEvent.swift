@@ -9,6 +9,8 @@ public struct CalendarEvent: Hashable, Sendable, Codable, Identifiable {
     public let end: LocalDate
     /// Start time, or `nil` for an all-day event.
     public let startTime: TimeOfDay?
+    /// End time (on the `end` day), or `nil` for an all-day event.
+    public let endTime: TimeOfDay?
     /// Name of the source calendar.
     public let calendar: String?
 
@@ -18,6 +20,7 @@ public struct CalendarEvent: Hashable, Sendable, Codable, Identifiable {
         start: LocalDate,
         end: LocalDate? = nil,
         startTime: TimeOfDay? = nil,
+        endTime: TimeOfDay? = nil,
         calendar: String? = nil
     ) {
         self.id = id
@@ -25,6 +28,7 @@ public struct CalendarEvent: Hashable, Sendable, Codable, Identifiable {
         self.start = start
         self.end = max(end ?? start, start)
         self.startTime = startTime
+        self.endTime = endTime
         self.calendar = calendar
     }
 
